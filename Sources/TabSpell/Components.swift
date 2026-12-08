@@ -32,13 +32,19 @@ struct PlainButtonStyle2: ButtonStyle {
 struct KeyCap: View {
     let text: String
     var primary = false
+    var large = false
+    var pressed = false
     var body: some View {
         Text(text)
-            .font(Theme.keyFontC)
-            .foregroundStyle(primary ? .white : Theme.inkC)
-            .padding(.horizontal, 5).frame(height: 17)
-            .background(RoundedRectangle(cornerRadius: 4).fill(primary ? Theme.accentC : .white))
-            .overlay(RoundedRectangle(cornerRadius: 4).stroke(primary ? Theme.accentC : Color(nsColor: Theme.keyBorder), lineWidth: 1))
+            .font(large ? .system(size: 15, weight: .medium, design: .monospaced) : Theme.keyFontC)
+            .foregroundStyle(primary || pressed ? .white : Theme.inkC)
+            .padding(.horizontal, large ? 8 : 5).frame(minWidth: large ? 30 : 0).frame(height: large ? 28 : 17)
+            .background(RoundedRectangle(cornerRadius: large ? 6 : 4).fill(primary || pressed ? Theme.accentC : .white))
+            .scaleEffect(pressed ? 0.92 : 1)
+            .overlay(RoundedRectangle(cornerRadius: large ? 6 : 4).stroke(primary || pressed ? Theme.accentC : Color(nsColor: Theme.keyBorder), lineWidth: 1))
+            .overlay(alignment: .bottom) {
+                if !primary && !pressed { Rectangle().fill(Color(nsColor: Theme.keyBorder)).frame(height: 0.5).padding(.horizontal, 2) }
+            }
     }
 }
 
@@ -113,60 +119,108 @@ struct StatusLine: View {
     enum Kind { case ok, pending, bad }
     let kind: Kind
     let text: String
+    var action: (label: String, run: () -> Void)? = nil
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             switch kind {
             case .ok:
-                Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Theme.accentC)
+                Image(systemName: "checkmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.accentC)
             case .pending:
-                Circle().fill(Theme.ink3C).frame(width: 8, height: 8)
+                Circle().fill(Theme.pendingDot).frame(width: 8, height: 8)
             case .bad:
-                Text("!").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.ink2C)
-                    .frame(width: 15, height: 15)
-                    .overlay(Circle().stroke(Theme.ink2C, lineWidth: 1.3))
+                Image(systemName: "exclamationmark.circle").font(.system(size: 13)).foregroundStyle(Theme.errorIconC)
             }
             Text(text)
-                .font(.system(size: 12.5, weight: kind == .ok ? .semibold : .regular))
+                .font(.system(size: kind == .ok ? 12.5 : 12, weight: kind == .ok ? .semibold : .regular))
                 .foregroundStyle(kind == .ok ? Theme.accentC : (kind == .bad ? Theme.inkC : Theme.ink2C))
                 .fixedSize(horizontal: false, vertical: true)
+            if let action {
+                Button(action.label, action: action.run).buttonStyle(.plain)
+                    .font(.system(size: 12)).foregroundStyle(Theme.accentC)
+            }
         }
     }
 }
 
-/// 민감한 글 안내 (회색 묶음, 쪽빛 방패).
-struct DataNoticeBox: View {
-    let provider: Provider
-    var showPolicy = true
+/// 안내 상자 (주황 상자 대신): 쪽빛 방패 + 굵은 첫 줄 + 옅은 쪽빛 바탕.
+struct NoticeBox: View {
+    let headline: String
+    var detail: String? = nil
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "exclamationmark.shield").foregroundStyle(Theme.accentC).font(.system(size: 13))
+            Image(systemName: "exclamationmark.shield.fill").foregroundStyle(Theme.accentC).font(.system(size: 14))
             VStack(alignment: .leading, spacing: 4) {
-                Text(DataNotice.sendLine(provider)).font(.system(size: 12)).foregroundStyle(Theme.inkC)
-                if showPolicy {
-                    Text(DataNotice.policyLine(provider)).font(.system(size: 11.5)).foregroundStyle(Theme.ink2C)
-                }
+                Text(headline).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.inkC)
+                if let detail { Text(detail).font(.system(size: 12)).foregroundStyle(Theme.ink2C) }
             }
             .fixedSize(horizontal: false, vertical: true)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.groupBackground))
+        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.accentWashC))
     }
 }
 
-/// 단축키 녹화 칸.
-struct HotKeyField: View {
-    @ObservedObject var model: SettingsModel
+/// 민감한 글 안내 (전체: 상자 / 짧게: 상자 없이 한 줄).
+struct DataNoticeBox: View {
+    let provider: Provider
+    var showPolicy = true
     var body: some View {
-        Button { model.recording ? model.stopRecording(nil) : model.startRecording() } label: {
-            Text(model.recording ? "새 단축키를 누르세요 · Esc 취소" : model.hotKey.display)
-                .font(model.recording ? .system(size: 12) : Theme.keyFontC)
-                .foregroundStyle(model.recording ? Theme.accentC : Theme.inkC)
-                .padding(.horizontal, 10).padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: Theme.controlCornerRadius).fill(.white))
-                .overlay(RoundedRectangle(cornerRadius: Theme.controlCornerRadius)
-                    .stroke(model.recording ? Theme.accentC : .black.opacity(0.22), lineWidth: model.recording ? 1 : 0.5))
+        if showPolicy {
+            NoticeBox(headline: DataNotice.sendLine(provider), detail: DataNotice.policyLine(provider))
+        } else {
+            HStack(alignment: .top, spacing: 6) {
+                Image(systemName: "exclamationmark.shield.fill").font(.system(size: 12)).foregroundStyle(Theme.accentC)
+                Text(DataNotice.sendLine(provider)).font(.system(size: 12)).foregroundStyle(Theme.inkC)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .buttonStyle(.plain)
+    }
+}
+
+/// 무료 모델 표시 (목록에서 유일한 색 칩).
+struct FreeTag: View {
+    var body: some View {
+        Text(DataNotice.freeTag).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Theme.accentC)
+            .padding(.horizontal, 5).padding(.vertical, 1)
+            .background(RoundedRectangle(cornerRadius: 4).fill(Theme.accentTintC))
+    }
+}
+
+/// 지금 단축키(키 모양) + [단축키 바꾸기]. 녹화 중에는 쪽빛 테, 겹치는 조합이면 안내 상자.
+struct HotKeyControl: View {
+    @ObservedObject var model: SettingsModel
+    var large = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                if model.recording {
+                    Text("새 단축키를 누르세요… (Esc 취소)")
+                        .font(.system(size: 12)).foregroundStyle(Theme.accentC)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(RoundedRectangle(cornerRadius: Theme.controlCornerRadius).fill(.white))
+                        .overlay(RoundedRectangle(cornerRadius: Theme.controlCornerRadius).stroke(Theme.accentC, lineWidth: 1))
+                        .shadow(color: Theme.accentTintC, radius: 3)
+                    Button("취소") { model.stopRecording(nil) }.buttonStyle(PlainButtonStyle2())
+                } else {
+                    HStack(spacing: 4) {
+                        ForEach(Array(model.hotKey.parts.enumerated()), id: \.offset) { KeyCap(text: $0.element, large: large) }
+                    }
+                    Button("단축키 바꾸기") { model.startRecording() }.buttonStyle(PlainButtonStyle2())
+                }
+            }
+            if let p = model.pendingClash {
+                VStack(alignment: .leading, spacing: 8) {
+                    NoticeBox(headline: "\(p.spec.display)는 macOS에서 ‘\(p.name)’에 쓰는 단축키예요.",
+                              detail: "그래도 쓰면 그 기능 대신 또박이 열려요.")
+                    HStack(spacing: 8) {
+                        Button("다시 고르기") { model.startRecording() }.buttonStyle(AccentButtonStyle())
+                        Button("그래도 쓰기") { model.acceptClash() }.buttonStyle(PlainButtonStyle2())
+                    }
+                }
+            } else if !model.hotKeyNote.isEmpty {
+                Text(model.hotKeyNote).font(Theme.capFontC).foregroundStyle(Theme.ink2C)
+            }
+        }
     }
 }

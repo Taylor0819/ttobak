@@ -37,6 +37,14 @@ final class CleanTests: XCTestCase {
 }
 
 final class HotKeyTests: XCTestCase {
+    func testPartsAndClash() {
+        XCTAssertEqual(HotKeySpec.default.parts, ["⌃", "⌥", "K"])
+        XCTAssertNil(HotKeySpec.default.clash)
+        XCTAssertEqual(HotKeySpec(keyCode: 49, modifiers: HotKeySpec.cmd).clash, "Spotlight 검색")
+        XCTAssertEqual(HotKeySpec(keyCode: 49, modifiers: HotKeySpec.control).clash, "입력 소스(한/영) 전환")
+        XCTAssertNil(HotKeySpec(keyCode: 49, modifiers: HotKeySpec.cmd | HotKeySpec.shift | HotKeySpec.option).clash)
+    }
+
     func testDefault() {
         XCTAssertEqual(HotKeySpec.default.display, "⌃⌥K")
         XCTAssertTrue(HotKeySpec.default.isUsable)

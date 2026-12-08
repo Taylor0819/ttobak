@@ -14,7 +14,7 @@ enum Theme {
     // MARK: 색 (AppKit)
     static let accent = NSColor(srgbRed: 0x2F / 255, green: 0x55 / 255, blue: 0xD4 / 255, alpha: 1)
     static let accentTint = accent.withAlphaComponent(0.11)    // 고친 글자 바탕
-    static let accentTint2 = accent.withAlphaComponent(0.055)  // 불러오는 줄
+    static let accentWash = accent.withAlphaComponent(0.055)   // 안내 상자, 불러오는 줄 바탕
     static let ink = NSColor(srgbRed: 0x1D / 255, green: 0x1D / 255, blue: 0x1F / 255, alpha: 1)
     static let ink2 = NSColor(srgbRed: 0x6E / 255, green: 0x6E / 255, blue: 0x73 / 255, alpha: 1)
     static let ink3 = NSColor(srgbRed: 0xA1 / 255, green: 0xA1 / 255, blue: 0xA6 / 255, alpha: 1)
@@ -27,6 +27,9 @@ enum Theme {
     // MARK: 색 (SwiftUI)
     static let accentC = Color(nsColor: accent)
     static let accentTintC = Color(nsColor: accentTint)
+    static let accentWashC = Color(nsColor: accentWash)
+    static let pendingDot = Color(red: 0xC7 / 255, green: 0xC7 / 255, blue: 0xCC / 255)
+    static let errorIconC = Color(nsColor: errorRing)
     static let inkC = Color(nsColor: ink)
     static let ink2C = Color(nsColor: ink2)
     static let ink3C = Color(nsColor: ink3)
@@ -61,8 +64,8 @@ enum Theme {
     static let keyCornerRadius: CGFloat = 4
 
     // MARK: 창
-    static let settingsSize = CGSize(width: 500, height: 520)
-    static let onboardingSize = CGSize(width: 660, height: 520)
+    static let settingsSize = CGSize(width: 500, height: 540)
+    static let onboardingSize = CGSize(width: 920, height: 660)
     static let sidebarWidth: CGFloat = 178
     static let controlCornerRadius: CGFloat = 6
     static let groupCornerRadius: CGFloat = 10

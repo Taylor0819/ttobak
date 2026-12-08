@@ -72,35 +72,48 @@ struct ModelPickerList: View {
         VStack(alignment: .leading, spacing: 8) {
             if provider == .openrouter {
                 HStack {
-                    TextField("검색 (예: gemma, gpt, claude)", text: $query).textFieldStyle(.roundedBorder)
+                    HStack(spacing: 4) {
+                        Image(systemName: "magnifyingglass").foregroundStyle(Theme.ink2C)
+                        TextField("검색 (예: gemma, gpt, claude)", text: $query).textFieldStyle(.plain)
+                    }
+                    .padding(.horizontal, 7).padding(.vertical, 4)
+                    .background(RoundedRectangle(cornerRadius: 6).fill(.white))
+                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(.black.opacity(0.22), lineWidth: 0.5))
                     Toggle("무료만", isOn: $freeOnly).toggleStyle(.checkbox).tint(Theme.accentC)
                 }
             }
             List {
-                Section("추천") {
-                    ForEach(shownRecommended) { row($0) }
-                }
+                Section { ForEach(shownRecommended) { row($0) } } header: { sectionHeader("추천", spinning: false) }
                 if provider == .openrouter {
-                    Section(catalog.loading ? "전체 (불러오는 중…)" : "전체 \(all.count)개") {
-                        if let e = catalog.error { Text(e).font(.caption).foregroundStyle(Theme.inkC) }
+                    Section {
+                        if let e = catalog.error { StatusLine(kind: .bad, text: e) }
                         ForEach(all) { row($0) }
+                    } header: {
+                        sectionHeader(catalog.loading ? "전체 (불러오는 중…)" : "전체 \(all.count)개", spinning: catalog.loading)
                     }
                 }
             }
             .listStyle(.inset)
             HStack {
                 TextField("모델 id 직접 입력", text: $custom).textFieldStyle(.roundedBorder)
-                Button("쓰기") { pick(custom) }.disabled(custom.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button("쓰기") { pick(custom) }.buttonStyle(PlainButtonStyle2()).disabled(custom.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             Text(provider == .openai
                  ? "OpenAI의 다른 모델은 id를 직접 넣으세요 (developers.openai.com의 모델 목록 참고)."
                  : "가격은 OpenRouter 공개 목록 기준. 무료 모델은 요청 한도가 있고, 보낸 글을 제공사가 기록하거나 학습에 쓸 수 있어요.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 12)).foregroundStyle(Theme.ink2C).fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
         .environment(\.colorScheme, .light)
         .frame(width: 440, height: provider == .openai ? 330 : 480)
         .onAppear { if provider == .openrouter { catalog.loadIfNeeded() } }
+    }
+
+    private func sectionHeader(_ t: String, spinning: Bool) -> some View {
+        HStack(spacing: 6) {
+            Text(t).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Theme.ink2C)
+            if spinning { ProgressView().controlSize(.mini) }
+        }
     }
 
     private func row(_ m: ModelInfo) -> some View {
@@ -109,11 +122,11 @@ struct ModelPickerList: View {
             HStack {
                 VStack(alignment: .leading, spacing: 1) {
                     HStack(spacing: 6) {
-                        Text(m.name)
+                        Text(m.name).font(.system(size: 13, weight: current ? .semibold : .regular)).foregroundStyle(Theme.inkC)
                         if let note = m.note { Text(note).font(.caption2).foregroundStyle(.secondary) }
-                        if m.isFree { Text(DataNotice.freeTag).font(.caption2).foregroundStyle(Theme.ink2C).padding(.horizontal, 4).overlay(Capsule().stroke(Theme.ink3C, lineWidth: 0.5)) }
+                        if m.isFree { FreeTag() }
                     }
-                    Text("\(m.id) · \(m.priceText)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text("\(m.id) · \(m.priceText)").font(.system(size: 11.5)).foregroundStyle(Theme.ink2C).lineLimit(1)
                 }
                 Spacer()
                 if current { Image(systemName: "checkmark").foregroundStyle(Theme.accentC) }

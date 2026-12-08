@@ -53,11 +53,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         permissionItem.title = AXIsProcessTrusted() ? "손쉬운 사용: 허용됨" : "손쉬운 사용: 필요함 (처음 안내 참고)"
     }
 
-    private func registerTrigger(_ spec: HotKeySpec) {
+    @discardableResult
+    private func registerTrigger(_ spec: HotKeySpec) -> Bool {
         let ok = HotKeyCenter.shared.register(.trigger, keyCode: spec.keyCode, modifiers: spec.modifiers) { [weak self] in
             self?.coordinator.hotKeyPressed()
         }
         coordinator.log("hotkey \(spec.display) registered=\(ok)")
+        return ok
     }
 
     @objc private func trigger() { coordinator.hotKeyPressed() }
@@ -66,7 +68,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private lazy var settingsModel: SettingsModel = {
         let model = SettingsModel()
         model.onHotKeyChange = { [weak self] spec in
-            if let spec { self?.registerTrigger(spec) } else { HotKeyCenter.shared.unregister(.trigger) }
+            guard let spec else { HotKeyCenter.shared.unregister(.trigger); return true }
+            return self?.registerTrigger(spec) ?? false
         }
         return model
     }()

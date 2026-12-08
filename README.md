@@ -25,8 +25,8 @@
 필요한 것: macOS 14 이상, Xcode(또는 Command Line Tools)의 Swift 6.
 
 ```sh
-git clone https://github.com/Taylor0819/tab-spell.git
-cd tab-spell
+git clone https://github.com/Taylor0819/ttobak.git
+cd ttobak
 ./scripts/build-app.sh          # → build/또박.app
 cp -R build/또박.app /Applications/
 open /Applications/또박.app
@@ -85,6 +85,5 @@ swift test                    # 차이 계산·출력 정리·모델 요청(가�
 
 - `Sources/TabSpellCore`: 차이 계산, 프롬프트, OpenAI·OpenRouter 호출, 단축키 표기 (UI 없음, 테스트 대상)
 - `Sources/TabSpell`: 메뉴바 앱. 단축키(Carbon), 입력창 읽기·쓰기(AX), 패널, 설정, 키체인, OpenRouter 로그인
-- `web-draft/`: 처음에 만든 웹페이지 시안(더는 쓰지 않음)
 
 테스트용 환경 변수(`TABSPELL_DEBUG=1`, `TABSPELL_OPENAI_BASE`, `TABSPELL_TEST_KEY`)는 가짜 서버로 자동 테스트할 때만 씁니다. 평소 실행에는 아무 영향이 없습니다.

@@ -76,37 +76,15 @@ final class SegmentView: NSView {
     }
 }
 
-/// 원 안의 기호 (고칠 곳 없음 = 쪽빛 원에 체크, 오류 = 회색 테두리에 !)
-final class BadgeView: NSView {
+/// 고칠 곳 없음 = checkmark.circle.fill 20 쪽빛 · 오류 = exclamationmark.circle 18 회색
+final class BadgeView: NSImageView {
     init(ok: Bool) {
         super.init(frame: .zero)
-        wantsLayer = true
-        let size: CGFloat = ok ? 22 : 20
-        layer?.cornerRadius = size / 2
-        if ok {
-            layer?.backgroundColor = Theme.accent.cgColor
-        } else {
-            layer?.borderWidth = 1.5
-            layer?.borderColor = Theme.errorRing.cgColor
-        }
-        let mark: NSView
-        if ok, let img = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: 11, weight: .heavy)) {
-            let iv = NSImageView(image: img)
-            iv.contentTintColor = .white
-            mark = iv
-        } else {
-            let l = NSTextField(labelWithString: "!")
-            l.font = .systemFont(ofSize: 11, weight: .bold)
-            l.textColor = NSColor(srgbRed: 0x63 / 255, green: 0x63 / 255, blue: 0x66 / 255, alpha: 1)
-            mark = l
-        }
-        mark.translatesAutoresizingMaskIntoConstraints = false
-        addSubview(mark)
-        NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: size), heightAnchor.constraint(equalToConstant: size),
-            mark.centerXAnchor.constraint(equalTo: centerXAnchor), mark.centerYAnchor.constraint(equalTo: centerYAnchor),
-        ])
+        let size: CGFloat = ok ? 20 : 18
+        image = NSImage(systemSymbolName: ok ? "checkmark.circle.fill" : "exclamationmark.circle", accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: size, weight: .regular))
+        contentTintColor = ok ? Theme.accent : Theme.errorRing
+        setContentHuggingPriority(.required, for: .horizontal)
     }
     required init?(coder: NSCoder) { fatalError() }
 }
@@ -127,76 +105,46 @@ private func hstack(_ views: [NSView], spacing: CGFloat, align: NSLayoutConstrai
     return s
 }
 
-// MARK: - 패널
+// MARK: - 패널 내용 (실제 패널·처음 안내 데모·미리보기가 함께 씀)
 
-/// 입력창 바로 아래에 뜨는 흰 패널(시안 ② 쪽빛). 포커스를 가져가지 않습니다.
-final class Panel {
-    enum Content {
-        case loading(Mode)
-        case result(mode: Mode, source: String, result: String, otherReady: Bool)
-        case message(String, isError: Bool, mode: Mode?)
-    }
+enum PanelContent {
+    case loading(Mode)
+    case result(mode: Mode, source: String, result: String, otherReady: Bool)
+    case message(String, isError: Bool, mode: Mode?)
+}
 
-    private let panel: NSPanel
-    private let card = NSView()
+/// 흰 카드 하나. 내용(상태)을 받아 그립니다.
+final class PanelCard: NSView {
     private let stack = NSStackView()
-    private var anchor: (field: CGRect?, caret: CGRect?, mouse: CGPoint) = (nil, nil, .zero)
     var hotKeyText = "⌃⌥K"
-    /// 화면 밖에 그리기 (스냅숏 전용).
-    var offscreen = false
-
-    var isVisible: Bool { panel.isVisible }
-    var frame: NSRect { panel.frame }
-    var window: NSWindow { panel }
 
     init() {
-        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: Theme.panelWidth, height: 120),
-                        styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
-        panel.level = .popUpMenu
-        panel.isFloatingPanel = true
-        panel.hidesOnDeactivate = false
-        panel.isReleasedWhenClosed = false
-        panel.becomesKeyOnlyIfNeeded = true
-        panel.backgroundColor = .clear
-        panel.isOpaque = false
-        panel.hasShadow = true
-        panel.appearance = NSAppearance(named: .aqua)
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-
-        card.wantsLayer = true
-        card.layer?.backgroundColor = Theme.panelBackground.cgColor
-        card.layer?.cornerRadius = Theme.panelCornerRadius
-        card.layer?.masksToBounds = true
-        card.layer?.borderWidth = 0.5
-        card.layer?.borderColor = NSColor.black.withAlphaComponent(0.15).cgColor
-        panel.contentView = card
-
+        super.init(frame: NSRect(x: 0, y: 0, width: Theme.panelWidth, height: 120))
+        wantsLayer = true
+        layer?.backgroundColor = Theme.panelBackground.cgColor
+        layer?.cornerRadius = Theme.panelCornerRadius
+        layer?.masksToBounds = true
+        layer?.borderWidth = 0.5
+        layer?.borderColor = NSColor.black.withAlphaComponent(0.15).cgColor
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 0
         stack.translatesAutoresizingMaskIntoConstraints = false
-        card.addSubview(stack)
+        addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: card.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: card.trailingAnchor),
-            stack.topAnchor.constraint(equalTo: card.topAnchor),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor),
+            stack.topAnchor.constraint(equalTo: topAnchor),
             stack.widthAnchor.constraint(equalToConstant: Theme.panelWidth),
         ])
     }
+    required init?(coder: NSCoder) { fatalError() }
 
-    func setAnchor(field: CGRect?, caret: CGRect?) { anchor = (field, caret, NSEvent.mouseLocation) }
+    var fittingHeight: CGFloat { ceil(stack.fittingSize.height) }
+    override var intrinsicContentSize: NSSize { NSSize(width: Theme.panelWidth, height: fittingHeight) }
 
-    func showLoading(_ mode: Mode, hotKey: String) { hotKeyText = hotKey; show(.loading(mode)) }
-    func showResult(_ mode: Mode, source: String, result: String, hotKey: String, otherReady: Bool) {
-        hotKeyText = hotKey
-        show(.result(mode: mode, source: source, result: result, otherReady: otherReady))
-    }
-    func showMessage(_ text: String, isError: Bool, mode: Mode? = nil) { show(.message(text, isError: isError, mode: mode)) }
-    func hide() { panel.orderOut(nil) }
 
-    // MARK: 그리기
-
-    func show(_ content: Content) {
+    func render(_ content: PanelContent) {
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
 
         // 머리줄: 맞춤법 | AI 정제 + 전환 키
@@ -214,7 +162,7 @@ final class Panel {
         var isError = false
         if case .message(_, let e, _) = content { isError = e }
         if mode == nil {
-            headRow = hstack([label(Brand.name, font: Theme.segmentFont, color: Theme.ink2)], spacing: 6)
+            headRow = hstack([label(Brand.name, font: .systemFont(ofSize: 12, weight: .semibold), color: Theme.ink2)], spacing: 6)
         } else if isError {
             headRow = hstack([segment], spacing: 6)
         } else {
@@ -259,7 +207,7 @@ final class Panel {
             append(padded(row, NSEdgeInsets(top: 8, left: Theme.panelBodyInsetX, bottom: 14, right: Theme.panelBodyInsetX)))
         }
         append(foot(status: status, spinning: spinning, showTab: showTab))
-        present()
+        layoutSubtreeIfNeeded()
     }
 
     private func append(_ v: NSView) {
@@ -303,7 +251,7 @@ final class Panel {
             let bar = NSView()
             bar.wantsLayer = true
             bar.layer?.cornerRadius = 5
-            bar.layer?.backgroundColor = Theme.accentTint.cgColor
+            bar.layer?.backgroundColor = Theme.accentWash.cgColor
             bar.translatesAutoresizingMaskIntoConstraints = false
             v.addSubview(bar)
             NSLayoutConstraint.activate([
@@ -317,8 +265,8 @@ final class Panel {
         }
         v.heightAnchor.constraint(equalToConstant: 10 + y + 6).isActive = true
         for (i, bar) in bars.enumerated() {
-            let a = CABasicAnimation(keyPath: "opacity")
-            a.fromValue = 1.0; a.toValue = 0.45
+            let a = CABasicAnimation(keyPath: "backgroundColor")
+            a.fromValue = Theme.accentWash.cgColor; a.toValue = Theme.accentTint.cgColor
             a.duration = 0.6; a.autoreverses = true; a.repeatCount = .infinity
             a.beginTime = CACurrentMediaTime() + Double(i) * 0.15
             bar.layer?.add(a, forKey: "shimmer")
@@ -394,22 +342,28 @@ final class Panel {
         return v
     }
 
-    /// 고친 글자 = 쪽빛 글자 + 옅은 쪽빛 바탕 · 지운 글자 = 쪽빛 55% 취소선 ·
-    /// 띄어 씀 = 옅은 칸 + 밑줄 · 붙여 씀 = 가는 세로 막대
+    /// 고친 글자 = 쪽빛 글자 + 옅은 쪽빛 바탕 · 띄어 씀 = 옅은 칸 + 밑줄 · 붙여 씀 = 가는 세로 막대.
+    /// 바뀐 글자(지우고 새로 넣은 곳)는 새 글자만 보여 줍니다 — 옛 글자를 나란히 두면 읽기 어려워서요.
+    /// 새 글자 없이 지우기만 한 곳은 작고 옅은 취소선으로 남깁니다 (맞춤법 모드만).
     private func render(_ ops: [DiffOp], showDeletions: Bool) -> NSAttributedString {
         let para = NSMutableParagraphStyle()
-        para.lineHeightMultiple = 1.25
+        para.minimumLineHeight = 25
         para.lineBreakStrategy = .hangulWordPriority
         let base: [NSAttributedString.Key: Any] = [.font: Theme.bodyFont, .foregroundColor: Theme.ink, .paragraphStyle: para]
+        func isBlank(_ s: String) -> Bool { s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        func isInsert(_ i: Int) -> Bool {
+            guard ops.indices.contains(i), case .insert(let t) = ops[i] else { return false }
+            return !isBlank(t)
+        }
         let out = NSMutableAttributedString()
-        for op in ops {
+        for (i, op) in ops.enumerated() {
             switch op {
             case .equal(let s):
                 out.append(NSAttributedString(string: s, attributes: base))
             case .insert(let s):
                 var a = base
                 a[.backgroundColor] = Theme.accentTint
-                if s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if isBlank(s) {
                     a[.underlineStyle] = NSUnderlineStyle.thick.rawValue
                     a[.underlineColor] = Theme.accent
                 } else {
@@ -419,14 +373,11 @@ final class Panel {
                 out.append(NSAttributedString(string: s, attributes: a))
             case .delete(let s):
                 guard showDeletions else { continue }
-                if s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                if isBlank(s) {
+                    out.append(spaceBar(base))
+                } else if !(isInsert(i - 1) || isInsert(i + 1)) {
                     var a = base
-                    a[.foregroundColor] = Theme.accent.withAlphaComponent(0.6)
-                    a[.font] = NSFont.systemFont(ofSize: 13, weight: .light)
-                    out.append(NSAttributedString(string: "|", attributes: a))
-                } else {
-                    var a = base
-                    a[.foregroundColor] = Theme.accent.withAlphaComponent(0.55)
+                    a[.foregroundColor] = Theme.accent.withAlphaComponent(0.45)
                     a[.font] = Theme.deletedFont
                     a[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
                     out.append(NSAttributedString(string: s, attributes: a))
@@ -436,9 +387,75 @@ final class Panel {
         return out
     }
 
+    /// 붙여 쓴 자리: 2×14 쪽빛 60% 막대.
+    private func spaceBar(_ base: [NSAttributedString.Key: Any]) -> NSAttributedString {
+        let size = NSSize(width: 6, height: 14)
+        let img = NSImage(size: size, flipped: false) { _ in
+            Theme.accent.withAlphaComponent(0.6).setFill()
+            NSBezierPath(roundedRect: NSRect(x: 2, y: 0, width: 2, height: 14), xRadius: 1, yRadius: 1).fill()
+            return true
+        }
+        let att = NSTextAttachment()
+        att.image = img
+        att.bounds = NSRect(x: 0, y: -2, width: size.width, height: size.height)
+        let s = NSMutableAttributedString(attachment: att)
+        s.addAttributes([.paragraphStyle: base[.paragraphStyle]!], range: NSRange(location: 0, length: s.length))
+        return s
+    }
+
+}
+
+// MARK: - 패널
+
+/// 입력창 바로 아래에 뜨는 흰 패널(시안 ② 쪽빛). 포커스를 가져가지 않습니다.
+final class Panel {
+    typealias Content = PanelContent
+
+    private let panel: NSPanel
+    private let card = PanelCard()
+    private var anchor: (field: CGRect?, caret: CGRect?, mouse: CGPoint) = (nil, nil, .zero)
+    var hotKeyText = "⌃⌥K"
+    /// 화면 밖에 그리기 (스냅숏 전용).
+    var offscreen = false
+
+    var isVisible: Bool { panel.isVisible }
+    var frame: NSRect { panel.frame }
+    var window: NSWindow { panel }
+
+    init() {
+        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: Theme.panelWidth, height: 120),
+                        styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
+        panel.level = .popUpMenu
+        panel.isFloatingPanel = true
+        panel.hidesOnDeactivate = false
+        panel.isReleasedWhenClosed = false
+        panel.becomesKeyOnlyIfNeeded = true
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = true
+        panel.appearance = NSAppearance(named: .aqua)
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        panel.contentView = card
+    }
+
+    func setAnchor(field: CGRect?, caret: CGRect?) { anchor = (field, caret, NSEvent.mouseLocation) }
+
+    func showLoading(_ mode: Mode, hotKey: String) { hotKeyText = hotKey; show(.loading(mode)) }
+    func showResult(_ mode: Mode, source: String, result: String, hotKey: String, otherReady: Bool) {
+        hotKeyText = hotKey
+        show(.result(mode: mode, source: source, result: result, otherReady: otherReady))
+    }
+    func showMessage(_ text: String, isError: Bool, mode: Mode? = nil) { show(.message(text, isError: isError, mode: mode)) }
+    func hide() { panel.orderOut(nil) }
+
+    func show(_ content: Content) {
+        card.hotKeyText = hotKeyText
+        card.render(content)
+        present()
+    }
+
     private func present() {
-        card.layoutSubtreeIfNeeded()
-        let height = ceil(stack.fittingSize.height)
+        let height = card.fittingHeight
         let size = NSSize(width: Theme.panelWidth, height: height)
         let frame = offscreen ? NSRect(origin: NSPoint(x: -6000, y: -6000), size: size) : placement(size: size)
         panel.setFrame(frame, display: true)

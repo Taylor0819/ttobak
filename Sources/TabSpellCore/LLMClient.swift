@@ -94,7 +94,7 @@ public final class LLMClient: @unchecked Sendable {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
         if config.provider == .openrouter {
-            req.setValue("https://github.com/Taylor0819/tab-spell", forHTTPHeaderField: "HTTP-Referer")
+            req.setValue("https://github.com/Taylor0819/ttobak", forHTTPHeaderField: "HTTP-Referer")
             req.setValue(appTitle, forHTTPHeaderField: "X-Title")
         }
         var body: [String: Any] = [
