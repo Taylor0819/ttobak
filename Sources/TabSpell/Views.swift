@@ -216,12 +216,11 @@ struct SettingsView: View {
         }
         .padding(.horizontal, 20).padding(.top, 4)
         .frame(width: Theme.settingsSize.width, height: Theme.settingsSize.height)
-        .background(Color.white)
-        .environment(\.colorScheme, .light)
+        .windowSurface()
     }
 
     private func sectionHead(_ t: String) -> some View {
-        Text(t).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Theme.ink2C)
+        Text(t).textRole(.sectionHeader)
             .padding(.top, 12).padding(.bottom, 6).padding(.horizontal, 4)
     }
 }

@@ -54,7 +54,7 @@ struct GroupBox2<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) { content }
             .padding(.horizontal, 12)
-            .background(RoundedRectangle(cornerRadius: Theme.groupCornerRadius).fill(Theme.groupBackground))
+            .card(.group)
     }
 }
 

@@ -103,7 +103,7 @@ struct DemoView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 14).fill(Theme.groupBackground)
+                Color.clear.card(.stage)
                 VStack(alignment: .leading, spacing: Theme.panelGapBelowField) {
                     mockField
                     if let p = shown.panel {
@@ -132,9 +132,8 @@ struct DemoView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12).frame(width: Theme.panelWidth, height: 40)
-        .background(RoundedRectangle(cornerRadius: 8).fill(shown.flash ? Theme.accentTintC : .white))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.accentC, lineWidth: 1))
-        .shadow(color: Theme.accentTintC, radius: 3)
+        .background(RoundedRectangle(cornerRadius: 8).fill(shown.flash ? Theme.accentTintC : .clear))
+        .card(.field)
     }
 
     private var keysOverlay: some View {
@@ -220,9 +219,7 @@ struct OnboardingView: View {
             .padding(.horizontal, 40).padding(.top, 36)
         }
         .frame(width: Theme.onboardingSize.width, height: Theme.onboardingSize.height)
-        .background(Color.white)
-        .environment(\.colorScheme, .light)
-        .tint(Theme.accentC)
+        .windowSurface()
         .onReceive(timer) { _ in
             let t = AXIsProcessTrusted()
             if t != trustedLive {
@@ -258,64 +255,27 @@ struct OnboardingView: View {
     }
 
     private var sidebar: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Wordmark(size: 19)
-            .padding(.horizontal, 10).padding(.bottom, 22)
+        SidebarSurface {
+            Wordmark(size: 19).padding(.horizontal, 10).padding(.bottom, 22)
             ForEach(0..<titles.count, id: \.self) { i in
-                let on = i == step, done = i < step
-                HStack(spacing: 10) {
-                    ZStack {
-                        Circle().fill(on ? Theme.accentC : .clear)
-                        Circle().stroke(on || done ? Theme.accentC : Theme.pendingDot, lineWidth: 1.5)
-                        if done {
-                            Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(Theme.accentC)
-                        } else {
-                            Text("\(i + 1)").font(.system(size: 12, weight: .semibold)).foregroundStyle(on ? .white : Theme.ink2C)
-                        }
-                    }
-                    .frame(width: 22, height: 22)
-                    Text(titles[i]).font(.system(size: 14, weight: on ? .semibold : .regular))
-                        .foregroundStyle(on ? Theme.inkC : Theme.ink2C)
-                    Spacer(minLength: 0)
-                }
-                .padding(.horizontal, 10).padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 8).fill(on ? Color.white : .clear)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(.black.opacity(on ? 0.08 : 0), lineWidth: 0.5)))
-                .contentShape(Rectangle())
-                .onTapGesture { go(i) }
+                SidebarStep(number: i + 1, title: titles[i], on: i == step, done: i < step)
+                    .onTapGesture { go(i) }
             }
-            Spacer()
-        }
-        .padding(.horizontal, 14).padding(.vertical, 28)
-        .frame(width: 230)
-        .frame(maxHeight: .infinity)
-        .background(Theme.sideBackground)
-        .overlay(alignment: .trailing) {
-            Rectangle().fill(Color(red: 0xEC / 255, green: 0xEC / 255, blue: 0xEE / 255)).frame(width: 1)
         }
     }
 
-    private func title(_ t: String) -> some View {
-        Text(t).font(.system(size: 26, weight: .semibold)).tracking(-0.3).foregroundStyle(Theme.inkC)
-            .fixedSize(horizontal: false, vertical: true).padding(.bottom, 8)
-    }
-    private func sub(_ t: String) -> some View {
-        Text(t).font(.system(size: 15)).foregroundStyle(Theme.ink2C).lineSpacing(3)
-            .fixedSize(horizontal: false, vertical: true).padding(.bottom, 24)
-    }
     private func cap(_ t: String) -> some View {
-        Text(t).font(.system(size: 13)).foregroundStyle(Theme.ink2C).fixedSize(horizontal: false, vertical: true)
+        Text(t).textRole(.caption).fixedSize(horizontal: false, vertical: true)
     }
 
     // 1. 사용 방법: 보여 주며 알려 주기
     private var usage: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title("단축키 한 번이면 고쳐져요")
-            sub("어느 앱에서든 글을 쓰다가 단축키를 누르면, 바로 아래에 고친 글이 떠요.")
+            PageHeader(title: "단축키 한 번이면 고쳐져요", subtitle: "어느 앱에서든 글을 쓰다가 단축키를 누르면, 바로 아래에 고친 글이 떠요.")
             DemoView(hotKey: model.hotKey, fixedFrame: demoFrame)
                 .padding(.bottom, 22)
             HStack(alignment: .top, spacing: 14) {
-                Text("내 단축키").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.inkC).padding(.top, 5)
+                Text("내 단축키").textRole(.bodyStrong).padding(.top, 5)
                 HotKeyControl(model: model, large: true)
             }
         }
@@ -324,8 +284,7 @@ struct OnboardingView: View {
     // 2. 권한
     private var permission: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title("‘손쉬운 사용’ 권한을 켜 주세요")
-            sub("다른 앱의 입력창을 읽고, 고친 글을 넣으려면 필요해요.\n단축키를 누를 때만 읽고, 비밀번호 칸은 읽지 않아요.")
+            PageHeader(title: "‘손쉬운 사용’ 권한을 켜 주세요", subtitle: "다른 앱의 입력창을 읽고, 고친 글을 넣으려면 필요해요.\n단축키를 누를 때만 읽고, 비밀번호 칸은 읽지 않아요.")
             cap("시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용").padding(.bottom, 10)
             HStack(spacing: 14) {
                 AppIconView(size: 34)
@@ -338,7 +297,7 @@ struct OnboardingView: View {
                     }
             }
             .padding(.horizontal, 18).padding(.vertical, 16)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.groupBackground))
+            .card(.row)
             .padding(.bottom, 22)
             HStack(spacing: 14) {
                 if !trusted {
@@ -355,8 +314,7 @@ struct OnboardingView: View {
     // 3. 모델 연결
     private var connect: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title("어떤 AI로 고칠까요?")
-            sub("키는 이 맥의 키체인에만 저장돼요.")
+            PageHeader(title: "어떤 AI로 고칠까요?", subtitle: "키는 이 맥의 키체인에만 저장돼요.")
             SegmentTabs(selection: $model.provider, items: [(.openai, "OpenAI API 키"), (.openrouter, "OpenRouter")])
                 .padding(.bottom, 18)
                 .onChange(of: model.provider) { _, _ in model.check = .unchecked }
@@ -411,7 +369,7 @@ struct OnboardingView: View {
     // 4. 보안: 선이 이 맥에서 제공사로 그려집니다
     private var security: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title("글은 이렇게 가요")
+            PageHeader(title: "글은 이렇게 가요")
             HStack(alignment: .center, spacing: 0) {
                 node("desktopcomputer", "이 맥", "키체인에 키 보관")
                 ZStack(alignment: .top) {
@@ -452,7 +410,7 @@ struct OnboardingView: View {
     private func node(_ symbol: String, _ name: String, _ small: String) -> some View {
         VStack(spacing: 5) {
             Image(systemName: symbol).font(.system(size: 24, weight: .light)).foregroundStyle(Theme.inkC)
-                .frame(width: 56, height: 56).background(RoundedRectangle(cornerRadius: 14).fill(Theme.iconTile))
+                .frame(width: 56, height: 56).card(.tile)
             Text(name).font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.inkC)
             Text(small).font(.system(size: 12)).foregroundStyle(Theme.ink2C)
         }
@@ -462,14 +420,14 @@ struct OnboardingView: View {
     private func secRow(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(Theme.accentC).frame(width: 20)
-            Text(text).font(.system(size: 14)).foregroundStyle(Theme.inkC).fixedSize(horizontal: false, vertical: true)
+            Text(text).textRole(.body).fixedSize(horizontal: false, vertical: true)
         }
     }
 
     // 5. 써 보기: 보상처럼
     private var tryIt: some View {
         VStack(alignment: .leading, spacing: 0) {
-            title(allGood ? "준비됐어요. 직접 해 보세요" : "거의 다 됐어요")
+            PageHeader(title: allGood ? "준비됐어요. 직접 해 보세요" : "거의 다 됐어요")
             HStack(spacing: 22) {
                 if trusted { StatusLine(kind: .ok, text: "손쉬운 사용 켜짐") }
                 else { StatusLine(kind: .pending, text: "손쉬운 사용이 꺼져 있어요", action: ("→ 2단계", { go(1) })) }
@@ -489,9 +447,7 @@ struct OnboardingView: View {
                 .scrollContentBackground(.hidden)
                 .padding(.horizontal, 12).padding(.vertical, 12)
                 .frame(height: 150)
-                .background(RoundedRectangle(cornerRadius: 10).fill(.white))
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.accentC, lineWidth: 1))
-                .shadow(color: Theme.accentTintC, radius: 4)
+                .card(.field)
             cap("틀린 곳이 몇 군데 있어요. 패널이 뜨면 Tab으로 넣고, 한 번 더 누르면 AI 정제본도 볼 수 있어요.").padding(.top, 10)
             if !allGood {
                 NoticeBox(headline: "위에서 끝나지 않은 항목을 마치기 전에는 단축키가 동작하지 않아요.",
