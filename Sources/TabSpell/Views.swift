@@ -125,6 +125,7 @@ struct SettingsView: View {
             if model.provider == .openai {
                 SecureField("OpenAI API 키", text: $model.openaiKey, prompt: Text("sk-..."))
                 LabeledContent("모델") { ModelPickerField(provider: .openai, modelID: $model.openaiModel) }
+                SensitiveNote(provider: .openai)
                 Link("platform.openai.com/api-keys에서 키 만들기", destination: URL(string: "https://platform.openai.com/api-keys")!)
                     .font(.caption)
             } else {
@@ -136,6 +137,7 @@ struct SettingsView: View {
                 }
                 SecureField("또는 키 직접 입력", text: $model.openrouterKey, prompt: Text("sk-or-..."))
                 LabeledContent("모델") { ModelPickerField(provider: .openrouter, modelID: $model.openrouterModel) }
+                SensitiveNote(provider: .openrouter)
             }
 
             LabeledContent("단축키") {
@@ -281,6 +283,7 @@ struct OnboardingView: View {
             }
             .onChange(of: model.openaiModel) { _, _ in model.check = .unchecked }
             .onChange(of: model.openrouterModel) { _, _ in model.check = .unchecked }
+            SensitiveNote(provider: model.provider)
             HStack {
                 Button("키 확인") { model.checkKey() }.disabled(!model.hasKey || model.check == .checking)
                 switch model.check {
@@ -304,8 +307,14 @@ struct OnboardingView: View {
             row("➡️", "읽은 글은 이 맥에서 고른 곳(\(model.provider.displayName))으로 바로 가요. 그 밖의 서버는 거치지 않아요.")
             row("🙈", "\(Brand.name) 서버는 없어요. 앱을 만든 사람은 키도 글도 볼 수 없어요.")
             row("🔒", "비밀번호 칸과 보안 입력 중에는 읽지 않아요.")
-            Text("보낸 글은 \(model.provider.displayName)의 정책에 따라 처리돼요.")
-                .font(.caption).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Label(DataNotice.sendLine(model.provider), systemImage: "exclamationmark.shield")
+                    .foregroundStyle(.orange)
+                Text(DataNotice.policyLine(model.provider)).font(.caption).foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(10)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color.orange.opacity(0.08)))
         }
     }
 

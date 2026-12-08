@@ -94,7 +94,7 @@ struct ModelPickerList: View {
             }
             Text(provider == .openai
                  ? "OpenAI의 다른 모델은 id를 직접 넣으세요 (developers.openai.com의 모델 목록 참고)."
-                 : "가격은 OpenRouter 공개 목록 기준. 무료 모델은 요청 한도가 있고 제공사가 글을 기록할 수 있어요.")
+                 : "가격은 OpenRouter 공개 목록 기준. 무료 모델은 요청 한도가 있고, 보낸 글을 제공사가 기록하거나 학습에 쓸 수 있어요.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
@@ -110,6 +110,7 @@ struct ModelPickerList: View {
                     HStack(spacing: 6) {
                         Text(m.name)
                         if let note = m.note { Text(note).font(.caption2).foregroundStyle(.secondary) }
+                        if m.isFree { Text(DataNotice.freeTag).font(.caption2).foregroundStyle(.orange) }
                     }
                     Text("\(m.id) · \(m.priceText)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
@@ -123,7 +124,43 @@ struct ModelPickerList: View {
 
     private func pick(_ id: String) {
         let t = id.trimmingCharacters(in: .whitespaces)
+        if t.hasSuffix(":free"), !UserDefaults.standard.bool(forKey: "freeNoticeShown") {
+            UserDefaults.standard.set(true, forKey: "freeNoticeShown")
+            let alert = NSAlert()
+            alert.messageText = "무료 모델 안내"
+            alert.informativeText = DataNotice.freeFirstTime
+            alert.addButton(withTitle: "알겠어요")
+            alert.runModal()
+        }
         selection = t == provider.defaultModel ? "" : t   // 기본값은 빈 값으로 저장 (나중에 기본값이 바뀌면 따라감)
         close()
+    }
+}
+
+/// 민감한 글 경고. 문구는 제공사의 공개 정책(2026-12 확인)에 있는 것만 씁니다.
+/// OpenAI: developers.openai.com/api/docs/guides/your-data
+/// OpenRouter: openrouter.ai/docs/features/privacy-and-logging
+enum DataNotice {
+    static func sendLine(_ p: Provider) -> String {
+        "단축키를 누르면 그 글이 \(p.displayName)의 고른 모델로 전송돼요. 비밀번호, 개인정보, 회사 기밀은 그 제공사를 믿을 수 있을 때만 쓰세요."
+    }
+    static func policyLine(_ p: Provider) -> String {
+        switch p {
+        case .openai:
+            return "OpenAI 공개 정책: API로 보낸 글은 기본적으로 모델 학습에 쓰이지 않고, 남용 감시를 위해 최대 30일 보관돼요."
+        case .openrouter:
+            return "OpenRouter는 모델 뒤의 제공사마다 기록·학습 정책이 달라요. 무료(:free) 모델은 보낸 글을 기록하거나 학습에 쓸 수 있어요. openrouter.ai/settings/privacy에서 학습하는 제공사를 막을 수 있어요(유료·무료 설정이 따로 있어요)."
+        }
+    }
+    static let freeTag = "기록·학습 가능"
+    static let freeFirstTime = "무료(:free) 모델은 보낸 글을 제공사가 기록하거나 학습에 쓸 수 있어요. 비밀번호, 개인정보, 회사 기밀이 담긴 글에는 쓰지 마세요."
+}
+
+/// 모델 옆에 붙는 한 줄 경고.
+struct SensitiveNote: View {
+    let provider: Provider
+    var body: some View {
+        Label(DataNotice.sendLine(provider), systemImage: "exclamationmark.shield")
+            .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
     }
 }

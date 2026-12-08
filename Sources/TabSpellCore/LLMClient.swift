@@ -1,5 +1,8 @@
 import Foundation
 
+/// 제공사. 지금은 둘 다 OpenAI 호환 Chat Completions를 씁니다.
+/// 다음 단계(README 로드맵): ‘사용자 지정 주소’는 같은 형식이라 baseURL만 다른 case로 붙고,
+/// Vertex AI·Bedrock은 인증과 요청 형식이 달라 makeRequest/응답 해석을 제공사별로 나눠야 합니다.
 public enum Provider: String, CaseIterable, Sendable {
     case openai, openrouter
 
