@@ -140,3 +140,43 @@ final class LLMClientTests: XCTestCase {
         }
     }
 }
+
+final class ModelCatalogTests: XCTestCase {
+    let fixture = """
+    {"data":[
+      {"id":"openai/gpt-6-luna","name":"OpenAI: GPT-6 Luna","pricing":{"prompt":"0.0000001","completion":"0.0000005"}},
+      {"id":"google/gemma-4-31b-it:free","name":"Google: Gemma 4 31B (free)","pricing":{"prompt":"0","completion":"0"}},
+      {"id":"openrouter/auto","name":"Auto Router","pricing":{"prompt":"-1","completion":"-1"}},
+      {"id":"acme/zero","name":"Acme Zero","pricing":{"prompt":"0","completion":"0"}}
+    ]}
+    """.data(using: .utf8)!
+
+    func testParseAndPrice() throws {
+        let all = try ModelCatalog.parseOpenRouter(fixture)
+        XCTAssertEqual(all.map(\.id), ["acme/zero", "google/gemma-4-31b-it:free", "openai/gpt-6-luna"]) // 음수 가격 제외, 정렬
+        let luna = all.first { $0.id == "openai/gpt-6-luna" }!
+        XCTAssertEqual(luna.inputPerMillion, 0.1)
+        XCTAssertEqual(luna.outputPerMillion, 0.5)
+        XCTAssertEqual(luna.priceText, "입력 $0.1 · 출력 $0.5 /100만 토큰")
+        XCTAssertTrue(all.first { $0.id.hasSuffix(":free") }!.isFree)
+        XCTAssertEqual(all.first { $0.id == "acme/zero" }!.priceText, "무료")
+    }
+
+    func testRecommendedKeepsOnlyListedModels() throws {
+        let rec = ModelCatalog.openRouterRecommended(from: try ModelCatalog.parseOpenRouter(fixture))
+        XCTAssertEqual(rec.map(\.id), ["openai/gpt-6-luna", "google/gemma-4-31b-it:free"]) // gpt-5.4-nano는 목록에 없어 빠짐
+        XCTAssertEqual(rec.first?.note, "기본값 · 가장 쌈")
+    }
+
+    func testFilter() throws {
+        let all = try ModelCatalog.parseOpenRouter(fixture)
+        XCTAssertEqual(ModelCatalog.filter(all, query: "", freeOnly: true).map(\.id), ["acme/zero", "google/gemma-4-31b-it:free"])
+        XCTAssertEqual(ModelCatalog.filter(all, query: "GEMMA free", freeOnly: false).map(\.id), ["google/gemma-4-31b-it:free"])
+        XCTAssertEqual(ModelCatalog.filter(all, query: "luna", freeOnly: true), [])
+    }
+
+    func testOpenAICuratedDefaultFirst() {
+        XCTAssertEqual(ModelCatalog.openAIRecommended.first?.id, Provider.openai.defaultModel)
+        XCTAssertEqual(ModelCatalog.openAIRecommended.first?.priceText, "입력 $0.1 · 출력 $0.5 /100만 토큰")
+    }
+}

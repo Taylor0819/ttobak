@@ -124,7 +124,7 @@ struct SettingsView: View {
 
             if model.provider == .openai {
                 SecureField("OpenAI API 키", text: $model.openaiKey, prompt: Text("sk-..."))
-                TextField("모델", text: $model.openaiModel, prompt: Text(Provider.openai.defaultModel))
+                LabeledContent("모델") { ModelPickerField(provider: .openai, modelID: $model.openaiModel) }
                 Link("platform.openai.com/api-keys에서 키 만들기", destination: URL(string: "https://platform.openai.com/api-keys")!)
                     .font(.caption)
             } else {
@@ -135,7 +135,7 @@ struct SettingsView: View {
                     }
                 }
                 SecureField("또는 키 직접 입력", text: $model.openrouterKey, prompt: Text("sk-or-..."))
-                TextField("모델", text: $model.openrouterModel, prompt: Text(Provider.openrouter.defaultModel))
+                LabeledContent("모델") { ModelPickerField(provider: .openrouter, modelID: $model.openrouterModel) }
             }
 
             LabeledContent("단축키") {
@@ -271,6 +271,16 @@ struct OnboardingView: View {
                 Link("키 만들기: openrouter.ai/settings/keys", destination: URL(string: "https://openrouter.ai/settings/keys")!)
                     .font(.caption)
             }
+            HStack(alignment: .firstTextBaseline) {
+                Text("모델").frame(width: 34, alignment: .leading)
+                if model.provider == .openai {
+                    ModelPickerField(provider: .openai, modelID: $model.openaiModel)
+                } else {
+                    ModelPickerField(provider: .openrouter, modelID: $model.openrouterModel)
+                }
+            }
+            .onChange(of: model.openaiModel) { _, _ in model.check = .unchecked }
+            .onChange(of: model.openrouterModel) { _, _ in model.check = .unchecked }
             HStack {
                 Button("키 확인") { model.checkKey() }.disabled(!model.hasKey || model.check == .checking)
                 switch model.check {
