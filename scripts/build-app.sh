@@ -18,7 +18,10 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/TabSpell"
 
-# 앱 아이콘 자리: Resources/AppIcon.icns를 두면 번들에 들어갑니다 (아직 없음).
+# 메뉴바 아이콘 (템플릿 PDF: 준비됨 / 준비 안 됨)
+cp Resources/MenuBarIconTemplate.pdf Resources/MenuBarIconTemplate-notready.pdf "$APP/Contents/Resources/"
+
+# 앱 아이콘 (로고 1-C-4)
 ICON_KEY=""
 if [ -f Resources/AppIcon.icns ]; then
   cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
@@ -50,4 +53,4 @@ PLIST
 # 손쉬운 사용 권한을 한 번 더 켜야 할 수 있습니다.
 IDENTITY="${TABSPELL_SIGN_IDENTITY:--}"
 codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$APP"
-echo "built: $(pwd)/$APP"
+echo "built: $(cd "$(dirname "$APP")" && pwd)/$(basename "$APP")"

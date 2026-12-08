@@ -13,10 +13,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        if let b = statusItem.button {
-            b.image = NSImage(systemSymbolName: "character.cursor.ibeam.ko", accessibilityDescription: Brand.name)
-                ?? NSImage(systemSymbolName: "text.cursor", accessibilityDescription: Brand.name)
-            b.image?.isTemplate = true
+        refreshStatusIcon()
+        // 준비 상태(권한·키)가 바뀌면 메뉴바 아이콘을 바꿉니다. 키체인은 저장할 때만 다시 읽습니다.
+        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.refreshStatusIcon() }
+        NotificationCenter.default.addObserver(forName: SettingsModel.saved, object: nil, queue: .main) { [weak self] _ in
+            self?.hasKeyCache = nil
+            self?.refreshStatusIcon()
         }
         let menu = NSMenu()
         menu.delegate = self
@@ -40,14 +42,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         installDebugHooks()
     }
 
+    private var hasKeyCache: Bool?
+    private var shownReady: Bool?
+
+    private var hasKey: Bool {
+        if let c = hasKeyCache { return c }
+        let s = AppSettings.shared
+        let v = !s.key(for: s.provider).isEmpty
+        hasKeyCache = v
+        return v
+    }
+
+    /// 메뉴바 아이콘: 준비됨 = 캐럿 그대로, 준비 안 됨(권한이나 키 없음) = 캐럿 35%. 크기·자리는 같음.
+    private func refreshStatusIcon() {
+        let ready = AXIsProcessTrusted() && hasKey
+        guard ready != shownReady, let b = statusItem.button else { return }
+        shownReady = ready
+        let name = ready ? "MenuBarIconTemplate" : "MenuBarIconTemplate-notready"
+        let img = Bundle.main.image(forResource: name)
+            ?? NSImage(systemSymbolName: "character.cursor.ibeam.ko", accessibilityDescription: nil)
+        img?.isTemplate = true
+        img?.size = NSSize(width: 18, height: 18)
+        img?.accessibilityDescription = ready ? Brand.name : "\(Brand.name) — 준비 안 됨"
+        b.image = img
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         triggerItem.title = "지금 입력창 교정  \(AppSettings.shared.hotKey.display)"
         let s = AppSettings.shared
-        let hasKey = !s.key(for: s.provider).isEmpty
-        let dot = NSAttributedString(string: "● ", attributes: [.foregroundColor: hasKey ? Theme.accent : Theme.ink3,
+        let ready = AXIsProcessTrusted() && hasKey
+        let dot = NSAttributedString(string: "● ", attributes: [.foregroundColor: ready ? Theme.accent : NSColor(srgbRed: 0xC7 / 255, green: 0xC7 / 255, blue: 0xCC / 255, alpha: 1),
                                                                   .font: NSFont.systemFont(ofSize: 9)])
         let text = NSMutableAttributedString(attributedString: dot)
-        text.append(NSAttributedString(string: hasKey ? "\(s.provider.displayName) · \(s.config().model) 연결됨" : "모델이 연결되지 않았어요",
+        text.append(NSAttributedString(string: ready ? "\(s.provider.displayName) · \(s.config().model) 연결됨" : "준비 안 됨 — 처음 안내를 열어 주세요",
                                        attributes: [.foregroundColor: Theme.ink2, .font: NSFont.systemFont(ofSize: 12)]))
         connectionItem.attributedTitle = text
         permissionItem.title = AXIsProcessTrusted() ? "손쉬운 사용: 허용됨" : "손쉬운 사용: 필요함 (처음 안내 참고)"

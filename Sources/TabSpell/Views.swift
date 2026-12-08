@@ -5,6 +5,7 @@ import TabSpellCore
 // MARK: - 설정
 
 final class SettingsModel: ObservableObject {
+    static let saved = Notification.Name("SettingsModel.saved")
     @Published var provider: Provider
     @Published var openaiKey: String
     @Published var openaiModel: String
@@ -56,6 +57,7 @@ final class SettingsModel: ObservableObject {
         s.setKey(openrouterKey, for: .openrouter)
         s.setModel(openrouterModel, for: .openrouter)
         status = "저장했어요."
+        NotificationCenter.default.post(name: Self.saved, object: nil)
     }
 
     /// 저장한 뒤 아주 짧은 글 하나로 실제 요청을 보내 봅니다 (몇 토큰).
@@ -237,15 +239,32 @@ struct CheckStatus: View {
     }
 }
 
-/// 앱 아이콘 자리. 아이콘이 정해지면 Resources/AppIcon.icns(번들)로 들어오고 여기도 그걸 씁니다.
+/// 앱 아이콘 (로고 1-C-4). 앱 번들 안에서는 번들 아이콘, 개발 실행·미리보기에서는 Resources/의 PNG를 씁니다.
 struct AppIconView: View {
     let size: CGFloat
+    static var image: NSImage? = {
+        if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns") { return NSImage(contentsOf: url) }
+        let dev = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Resources/AppIcon-1024.png")
+        return NSImage(contentsOf: dev)
+    }()
     var body: some View {
-        if let img = NSImage(named: "AppIcon") ?? Bundle.main.image(forResource: "AppIcon") {
-            Image(nsImage: img).resizable().frame(width: size, height: size)
+        if let img = Self.image {
+            Image(nsImage: img).resizable().interpolation(.high).frame(width: size, height: size)
         } else {
-            RoundedRectangle(cornerRadius: size * 0.23).fill(Theme.accentC).frame(width: size, height: size)
-                .overlay(Text("또").font(.system(size: size * 0.45, weight: .bold)).foregroundStyle(.white))
+            RoundedRectangle(cornerRadius: size * 0.23).fill(.white).frame(width: size, height: size)
+                .overlay(RoundedRectangle(cornerRadius: size * 0.23).stroke(Theme.groupLine))
+                .overlay(Wordmark(size: size * 0.3))
+        }
+    }
+}
+
+/// 글자 로고: "또박" + 쪽빛 캐럿 (스펙 §8: 시스템 글꼴 semibold, 2pt 캡슐).
+struct Wordmark: View {
+    var size: CGFloat = 17
+    var body: some View {
+        HStack(spacing: size * 0.12) {
+            Text(Brand.name).font(.system(size: size, weight: .bold)).foregroundStyle(Theme.inkC)
+            Capsule().fill(Theme.accentC).frame(width: max(2, size * 0.11), height: size * 1.25)
         }
     }
 }

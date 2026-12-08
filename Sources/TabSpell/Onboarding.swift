@@ -259,10 +259,7 @@ struct OnboardingView: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 10) {
-                AppIconView(size: 30)
-                Text(Brand.name).font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.inkC)
-            }
+            Wordmark(size: 19)
             .padding(.horizontal, 10).padding(.bottom, 22)
             ForEach(0..<titles.count, id: \.self) { i in
                 let on = i == step, done = i < step
