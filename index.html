@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>tab-spell · 맞춤법·띄어쓰기 교정</title>
+  <meta name="description" content="입력을 멈추면 맞춤법·띄어쓰기를 고친 문장이 바로 아래 나옵니다. Tab으로 반영.">
+  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16171a" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f6f4f'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E2%87%A5%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <h1>tab-spell</h1>
+      <button type="button" id="settings-btn" class="ghost" aria-haspopup="dialog">설정</button>
+    </header>
+
+    <label for="input" class="sr-only">교정할 글</label>
+    <textarea id="input" rows="7" spellcheck="false" autocomplete="off" autocapitalize="off"
+      placeholder="여기에 글을 쓰거나 붙여 넣으세요. 잠시 멈추면 아래에 교정본이 나옵니다."></textarea>
+
+    <section id="panel" class="panel" aria-live="polite" data-state="idle">
+      <div class="panel-head">
+        <span id="status" class="status"></span>
+        <div class="actions">
+          <button type="button" id="copy-btn" class="ghost small" hidden>복사</button>
+          <button type="button" id="apply-btn" class="primary small" hidden>적용 <kbd>Tab</kbd></button>
+          <button type="button" id="dismiss-btn" class="ghost small" hidden>닫기 <kbd>Esc</kbd></button>
+        </div>
+      </div>
+      <div id="result" class="result"></div>
+    </section>
+
+    <p id="connect-hint" class="hint" hidden>
+      먼저 <button type="button" class="link" id="connect-hint-btn">설정</button>에서 OpenAI 키를 넣거나 OpenRouter로 로그인하세요.
+    </p>
+
+    <footer class="foot">
+      <p>키는 이 브라우저에만 저장되고, 요청은 이 페이지에서 OpenAI·OpenRouter로 바로 갑니다.</p>
+      <p class="keys"><kbd>Tab</kbd> 적용 · <kbd>Esc</kbd> 닫기</p>
+    </footer>
+  </main>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form method="dialog" id="settings-form">
+      <h2 id="settings-title">설정</h2>
+
+      <fieldset class="seg" role="radiogroup" aria-label="연결 방식">
+        <label><input type="radio" name="provider" value="openai"> OpenAI API 키</label>
+        <label><input type="radio" name="provider" value="openrouter"> OpenRouter 로그인</label>
+      </fieldset>
+
+      <div class="pane" data-pane="openai">
+        <label for="openai-key">OpenAI API 키</label>
+        <input id="openai-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
+        <p class="sub"><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>에서 만들 수 있습니다.</p>
+        <label for="openai-model">모델</label>
+        <input id="openai-model" type="text" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="pane" data-pane="openrouter">
+        <p id="or-status" class="sub"></p>
+        <div class="row">
+          <button type="button" id="or-connect" class="primary">OpenRouter로 로그인</button>
+          <button type="button" id="or-disconnect" class="ghost">연결 해제</button>
+        </div>
+        <label for="openrouter-model">모델</label>
+        <input id="openrouter-model" type="text" autocomplete="off" spellcheck="false">
+      </div>
+
+      <div class="row end">
+        <button type="button" id="settings-reset" class="ghost">모델 기본값</button>
+        <button value="save" class="primary">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
