@@ -5,12 +5,12 @@
 
 샘플: `안녕 하세요. 오늘 날씨가 좋내요. 내일 회의는 3시 에 할께요.`
 
-로그는 `TABSPELL_DEBUG=1`로 실행했을 때만 남습니다(`capture …`, `applied mode=… path=…`, `apply failed: …`).
+로그는 `TTOBAK_DEBUG=1`로 실행했을 때만 남습니다(`capture …`, `applied mode=… path=…`, `apply failed: …`).
 
 ## 빌드와 권한 (한 번)
 
 1. `./scripts/build-app.sh` → `build/또박.app` (마지막 줄의 버전·cdhash 기록)
-2. 예전 `build/tab-spell.app`이 켜져 있으면 끄기 (같은 번들 id라 둘이 함께 돌면 단축키가 겹침)
+2. 예전 이름의 앱(`build/tab-spell.app`)이 켜져 있으면 끄고 지우기 (같은 단축키를 잡아 겹침)
 3. 또박.app 실행 → 처음 안내 2단계 → 시스템 설정의 손쉬운 사용에서 **또박** 켜기 (운영자)
 4. 2단계 토글이 바로 켜짐으로 바뀌는지, 메뉴바 아이콘 캐럿이 흐림 → 진함으로 바뀌는지 (키가 있을 때)
 

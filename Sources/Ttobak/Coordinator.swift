@@ -1,8 +1,11 @@
 import AppKit
-import TabSpellCore
+import TtobakCore
 
 /// 단축키 한 번 → 맞춤법 교정본, 한 번 더 → AI 정제본(번갈아). Tab 적용, Esc 닫기.
 final class Coordinator {
+    /// 처음 안내 5단계(써 보기)가 듣는 알림. userInfo["event"] = "correct" | "refine" | "apply".
+    /// 또박 자신의 창(써 보기 칸)에서 일어난 일만 보냅니다.
+    static let tryProgress = Notification.Name("Coordinator.tryProgress")
     private let panel = Panel()
     private let client = LLMClient(appTitle: Brand.asciiName)
     private var session: FieldSession?
@@ -121,6 +124,7 @@ final class Coordinator {
         guard let s = session, let r = results[mode] else { return }
         panel.showResult(mode, source: s.source, result: r, hotKey: hotKeyText, otherReady: results[mode.other] != nil)
         setKeys(apply: r != s.source)
+        if s.pid == getpid() { NotificationCenter.default.post(name: Self.tryProgress, object: nil, userInfo: ["event": mode.rawValue]) }
         log("show mode=\(mode.rawValue) changed=\(r != s.source) result=\(r.debugDescription)")
     }
 
@@ -132,6 +136,7 @@ final class Coordinator {
         dismiss()
         switch AXField.apply(r, to: s) {
         case .success(let path):
+            if s.pid == getpid() { NotificationCenter.default.post(name: Self.tryProgress, object: nil, userInfo: ["event": "apply"]) }
             log("applied mode=\(applied.rawValue) path=\(path.rawValue) app=\(s.bundleID)")
         case .failure(let f):
             session = s
@@ -178,11 +183,11 @@ final class Coordinator {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.5, execute: work)
     }
 
-    // MARK: 디버그 (TABSPELL_DEBUG=1 일 때만 로그)
+    // MARK: 디버그 (TTOBAK_DEBUG=1 일 때만 로그)
 
     func log(_ s: String) {
-        guard ProcessInfo.processInfo.environment["TABSPELL_DEBUG"] == "1" else { return }
-        FileHandle.standardError.write(Data("[tabspell] \(s)\n".utf8))
+        guard ProcessInfo.processInfo.environment["TTOBAK_DEBUG"] == "1" else { return }
+        FileHandle.standardError.write(Data("[ttobak] \(s)\n".utf8))
     }
 
     var debugState: String {

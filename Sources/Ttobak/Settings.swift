@@ -1,13 +1,13 @@
 import Foundation
 import Security
-import TabSpellCore
+import TtobakCore
 
 /// 키는 macOS 키체인(로그인 키체인)에만 저장합니다. 저장소에는 아무것도 남지 않습니다.
 enum Keychain {
-    /// 저장 위치 이름. 앱 이름이 바뀌어도 그대로 둬야 저장된 키를 잃지 않습니다.
-    static let service = "tab-spell"
+    /// 저장 위치 이름. 바꾸면 OldName.migrate()에 옮기는 단계를 더해야 저장된 키를 잃지 않습니다.
+    static let service = "ttobak"
 
-    static func get(_ account: String) -> String? {
+    static func get(_ account: String, service: String = Keychain.service) -> String? {
         let q: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -35,6 +35,38 @@ enum Keychain {
         add[kSecAttrLabel as String] = "\(Brand.name) API key"
         return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
     }
+
+    static func delete(_ account: String, service: String) {
+        SecItemDelete([kSecClass as String: kSecClassGenericPassword,
+                       kSecAttrService as String: service,
+                       kSecAttrAccount as String: account] as CFDictionary)
+    }
+}
+
+/// 예전 이름(tab-spell)에서 옮기기. 처음 한 번만: 설정(UserDefaults)과 키체인의 키를 새 이름으로 옮기고 예전 것은 지웁니다.
+/// 예전 키체인 항목은 다른 서명의 앱이 만든 것이라, 옮길 키가 있으면 macOS가 한 번 허락을 물을 수 있습니다.
+enum OldName {
+    static let defaultsDomain = "io.github.tabspell"
+    static let keychainService = "tab-spell"
+    private static let doneKey = "migratedFromTabSpell"
+
+    static func migrate() {
+        let d = UserDefaults.standard
+        guard !d.bool(forKey: doneKey) else { return }
+        if let old = d.persistentDomain(forName: defaultsDomain) {
+            for (k, v) in old where d.object(forKey: k) == nil { d.set(v, forKey: k) }
+            d.removePersistentDomain(forName: defaultsDomain)
+        }
+        for p in [Provider.openai, .openrouter] {
+            let account = "\(p.rawValue)-api-key"
+            guard let v = Keychain.get(account, service: keychainService) else { continue }
+            if Keychain.get(account) == nil {
+                guard Keychain.set(account, v) else { continue }     // 못 옮기면 예전 것을 남겨 둡니다
+            }
+            Keychain.delete(account, service: keychainService)
+        }
+        d.set(true, forKey: doneKey)
+    }
 }
 
 /// 비밀이 아닌 설정은 UserDefaults, 키는 키체인.
@@ -55,7 +87,7 @@ final class AppSettings {
     }
 
     func key(for p: Provider) -> String {
-        // 자동 테스트 전용: TABSPELL_DEBUG=1이고 가짜 서버 주소가 있을 때만 쓰는 가짜 키.
+        // 자동 테스트 전용: TTOBAK_DEBUG=1이고 가짜 서버 주소가 있을 때만 쓰는 가짜 키.
         if let k = Self.testKey(for: p) { return k }
         if let k = keyCache[p] { return k }
         let k = Keychain.get("\(p.rawValue)-api-key") ?? ""
@@ -72,8 +104,8 @@ final class AppSettings {
 
     private static func testKey(for p: Provider) -> String? {
         let env = ProcessInfo.processInfo.environment
-        guard env["TABSPELL_DEBUG"] == "1", baseOverride(for: p) != nil else { return nil }
-        return env["TABSPELL_TEST_KEY"]
+        guard env["TTOBAK_DEBUG"] == "1", baseOverride(for: p) != nil else { return nil }
+        return env["TTOBAK_TEST_KEY"]
     }
 
     var hotKey: HotKeySpec {
@@ -96,7 +128,7 @@ final class AppSettings {
 
     /// 테스트용: 환경 변수로 API 주소를 바꿀 수 있습니다(가짜 서버). 평소에는 쓰지 않습니다.
     static func baseOverride(for p: Provider) -> URL? {
-        let name = p == .openai ? "TABSPELL_OPENAI_BASE" : "TABSPELL_OPENROUTER_BASE"
+        let name = p == .openai ? "TTOBAK_OPENAI_BASE" : "TTOBAK_OPENROUTER_BASE"
         return ProcessInfo.processInfo.environment[name].flatMap(URL.init(string:))
     }
 

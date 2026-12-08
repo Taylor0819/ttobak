@@ -64,8 +64,8 @@ enum Theme {
     static let keyCornerRadius: CGFloat = 4
 
     // MARK: 창
-    static let settingsSize = CGSize(width: 500, height: 540)
-    static let onboardingSize = CGSize(width: 920, height: 660)
+    static let settingsSize = CGSize(width: 600, height: 770)
+    static let onboardingSize = CGSize(width: 920, height: 600)
     static let sidebarWidth: CGFloat = 178
     static let controlCornerRadius: CGFloat = 6
     static let groupCornerRadius: CGFloat = 10

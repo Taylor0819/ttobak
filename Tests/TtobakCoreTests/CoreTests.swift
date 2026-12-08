@@ -1,5 +1,5 @@
 import XCTest
-@testable import TabSpellCore
+@testable import TtobakCore
 
 final class DiffTests: XCTestCase {
     func testSpacingAndSpelling() {
@@ -111,7 +111,7 @@ final class LLMClientTests: XCTestCase {
         _ = try await client.complete(mode: .refine, text: "글", config: ProviderConfig(provider: .openrouter, apiKey: "sk-or", model: ""))
         let (req, body) = MockURLProtocol.seen[0]
         XCTAssertEqual(req.url?.absoluteString, "https://openrouter.ai/api/v1/chat/completions")
-        XCTAssertEqual(req.value(forHTTPHeaderField: "X-Title"), "tab-spell")
+        XCTAssertEqual(req.value(forHTTPHeaderField: "X-Title"), "Ttobak")
         XCTAssertEqual(body["model"] as? String, "openai/gpt-6-luna")
         XCTAssertEqual((body["reasoning"] as? [String: Any])?["effort"] as? String, "none")
         XCTAssertEqual((body["messages"] as! [[String: String]])[0]["content"], Prompts.refine)

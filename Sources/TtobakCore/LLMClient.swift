@@ -44,7 +44,7 @@ public final class LLMClient: @unchecked Sendable {
     private var effortIndex: [String: Int] = [:]
     private let lock = NSLock()
 
-    public init(session: URLSession = .shared, appTitle: String = "tab-spell") {
+    public init(session: URLSession = .shared, appTitle: String = "Ttobak") {
         self.session = session
         self.appTitle = appTitle
     }

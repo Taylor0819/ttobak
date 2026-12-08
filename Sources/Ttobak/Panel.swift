@@ -1,5 +1,5 @@
 import AppKit
-import TabSpellCore
+import TtobakCore
 
 // MARK: - 작은 부품
 

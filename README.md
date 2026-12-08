@@ -61,7 +61,7 @@ open /Applications/또박.app
 
 메뉴바의 또박 아이콘에서 **설정…**과 **처음 안내…**를 언제든 다시 열 수 있습니다. 권한이나 키가 아직 없으면 아이콘의 커서가 흐리게 보이고, 메뉴 맨 위에 "준비 안 됨"이라고 나옵니다.
 
-> 개발자 인증서 없이 애드혹 서명으로 빌드합니다. **다시 빌드하면 서명이 바뀌어 손쉬운 사용을 한 번 더 켜야** 합니다(목록에서 또박을 지우고 다시 추가). 인증서가 있으면 `TABSPELL_SIGN_IDENTITY="인증서 이름" ./scripts/build-app.sh`로 빌드하세요.
+> 개발자 인증서 없이 애드혹 서명으로 빌드합니다. **다시 빌드하면 서명이 바뀌어 손쉬운 사용을 한 번 더 켜야** 합니다(목록에서 또박을 지우고 다시 추가). 인증서가 있으면 `TTOBAK_SIGN_IDENTITY="인증서 이름" ./scripts/build-app.sh`로 빌드하세요.
 
 로그인할 때 자동으로 켜려면 시스템 설정 → 일반 → 로그인 항목에 또박을 추가하세요.
 
@@ -104,7 +104,7 @@ open /Applications/또박.app
 
 ### 키는 어디에 있나요
 
-- API 키는 이 맥의 **키체인**(서비스 이름 `tab-spell`)에만 저장됩니다. 저장소에도, 설정 파일에도 없습니다.
+- API 키는 이 맥의 **키체인**(서비스 이름 `ttobak`)에만 저장됩니다. 저장소에도, 설정 파일에도 없습니다.
 
 ### 읽지 않는 것
 
@@ -120,7 +120,7 @@ macOS의 손쉬운 사용 권한은 넓은 권한입니다. 이 권한을 받은
 3. 앱이 2를 거부하면 **붙여넣기**로 대신합니다. 고친 글을 잠깐 클립보드에 넣고, 전체 선택(⌘A, 선택한 부분이 있었으면 그 부분)과 붙여넣기(⌘V) 키를 보낸 뒤, 0.8초 뒤에 원래 클립보드 내용을 되돌려 놓습니다. 그사이 직접 무언가를 복사했다면 건드리지 않습니다.
 4. 단축키를 누를 때 맨 앞 앱에 "접근성 정보를 켜 달라"는 표시(`AXManualAccessibility`)를 보냅니다. Slack 같은 Electron 앱은 이 표시가 있어야 입력창 정보를 내보내고, 다른 앱은 무시합니다.
 
-그 밖의 화면은 읽지 않고, 읽은 글을 저장하지도 않습니다. 코드가 모두 공개돼 있으니 `Sources/TabSpell/AXField.swift`에서 직접 확인할 수 있습니다. 권한은 시스템 설정에서 언제든 끌 수 있습니다.
+그 밖의 화면은 읽지 않고, 읽은 글을 저장하지도 않습니다. 코드가 모두 공개돼 있으니 `Sources/Ttobak/AXField.swift`에서 직접 확인할 수 있습니다. 권한은 시스템 설정에서 언제든 끌 수 있습니다.
 
 ### 제공사는 받은 글을 어떻게 다루나요
 
@@ -157,13 +157,13 @@ macOS의 손쉬운 사용 권한은 넓은 권한입니다. 이 권한을 받은
 swift test                         # 차이 계산·출력 정리·모델 요청(가짜 응답)·단축키 단위 테스트
 ./scripts/build-app.sh             # 테스트 → 릴리스 빌드 → build/또박.app (버전은 VERSION 파일)
 ./scripts/build-app.sh --clean     # 빌드 캐시까지 지우고 처음부터
-TABSPELL_GALLERY=build/shots .build/debug/TabSpell   # 모든 화면을 PNG로 (권한·키체인·단축키 건드리지 않음)
+TTOBAK_GALLERY=build/shots .build/debug/Ttobak   # 모든 화면을 PNG로 (권한·키체인·단축키 건드리지 않음)
 ```
 
-- `Sources/TabSpellCore`: 차이 계산, 프롬프트, OpenAI·OpenRouter 호출, 모델 목록, 단축키 표기·겹침 확인 (UI 없음, 테스트 대상)
-- `Sources/TabSpell`: 메뉴바 앱. 단축키(Carbon), 입력창 읽기·쓰기(AX), 패널(`Panel.swift`), 처음 안내(`Onboarding.swift`), 설정, 키체인, OpenRouter 로그인
+- `Sources/TtobakCore`: 차이 계산, 프롬프트, OpenAI·OpenRouter 호출, 모델 목록, 단축키 표기·겹침 확인 (UI 없음, 테스트 대상)
+- `Sources/Ttobak`: 메뉴바 앱. 단축키(Carbon), 입력창 읽기·쓰기(AX), 패널(`Panel.swift`), 처음 안내(`Onboarding.swift`), 설정, 키체인, OpenRouter 로그인
 - 겉모양: 색·글꼴·패널 치수는 `Theme.swift`, 창 바탕·카드·글자 역할은 `Surfaces.swift`
 - `Resources/`: 앱 아이콘, 메뉴바 아이콘(준비됨/준비 안 됨), 글자 로고
 - `docs/live-test.md`: 빌드 뒤 실제 앱에서 확인하는 목록
 
-테스트용 환경 변수(`TABSPELL_DEBUG=1`, `TABSPELL_OPENAI_BASE`, `TABSPELL_TEST_KEY`)는 가짜 서버로 자동 테스트할 때만 씁니다. 평소 실행에는 아무 영향이 없습니다.
+테스트용 환경 변수(`TTOBAK_DEBUG=1`, `TTOBAK_OPENAI_BASE`, `TTOBAK_TEST_KEY`)는 가짜 서버로 자동 테스트할 때만 씁니다. 평소 실행에는 아무 영향이 없습니다.

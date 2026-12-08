@@ -17,7 +17,7 @@ final class OpenRouterLogin {
     }
 
     static var authBase: URL {
-        ProcessInfo.processInfo.environment["TABSPELL_OPENROUTER_AUTH"].flatMap(URL.init(string:))
+        ProcessInfo.processInfo.environment["TTOBAK_OPENROUTER_AUTH"].flatMap(URL.init(string:))
             ?? URL(string: "https://openrouter.ai/auth")!
     }
     static var keysURL: URL {

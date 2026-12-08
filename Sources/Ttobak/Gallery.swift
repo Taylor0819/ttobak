@@ -1,13 +1,14 @@
 import AppKit
 import ImageIO
 import SwiftUI
-import TabSpellCore
+import TtobakCore
 
-/// 화면 미리보기: TABSPELL_GALLERY=<폴더>로 실행하면 모든 화면을 화면 밖에 그려 PNG로 저장하고 끝납니다.
+/// 화면 미리보기: TTOBAK_GALLERY=<폴더>로 실행하면 모든 화면을 화면 밖에 그려 PNG로 저장하고 끝납니다.
 /// 단축키·메뉴바·키체인·손쉬운 사용은 건드리지 않습니다 (디자인 확인 전용).
 @MainActor
 enum Gallery {
     static func run(into dir: String) {
+        Surface.paintedGlassOnly = true      // 화면 밖 그림에는 화면 합성 유리가 안 그려지므로 칠한 유리로
         let out = URL(fileURLWithPath: dir)
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 
@@ -47,12 +48,21 @@ enum Gallery {
             return x
         }
         let key = "sk-proj-previewpreviewpreview"   // 가짜 키 (점으로만 보임)
-        func ob(_ x: SettingsModel, trusted: Bool) -> AnyView {
-            AnyView(OnboardingView(model: x, finish: { _ in }, demoFrame: DemoScript.still, trustedOverride: trusted))
+        func ob(_ x: SettingsModel, trusted: Bool, tried: Set<String> = [], frame: DemoFrame = DemoScript.still) -> AnyView {
+            AnyView(OnboardingView(model: x, finish: { _ in }, demoFrame: frame, trustedOverride: trusted, triedOverride: tried))
         }
+        func st(_ x: SettingsModel, ready: Bool = true) -> AnyView {
+            AnyView(SettingsView(model: x, trustedOverride: ready))
+        }
+        let recording = m(.openrouter, key: "sk-or-v1-previewpreviewpreview", step: 0, check: .ok)
+        recording.openrouterModel = "google/gemma-4-31b-it:free"
+        recording.recording = true
+        recording.recordingParts = ["⌃", "⇧"]
+        let refineFrame = DemoScript.frames().first { $0.panelKey == "r" && !$0.tabDown }!
         let win = Theme.onboardingSize
         let shots: [(String, AnyView, CGSize, String)] = [
             ("onboarding-1", ob(m(.openai, key: key, step: 0), trusted: false), win, "\(Brand.name) 시작하기"),
+            ("onboarding-1-refine", ob(m(.openai, key: key, step: 0), trusted: false, frame: refineFrame), win, "\(Brand.name) 시작하기"),
             ("onboarding-2-off", ob(m(.openai, key: key, step: 1), trusted: false), win, "\(Brand.name) 시작하기"),
             ("onboarding-2-on", ob(m(.openai, key: key, step: 1), trusted: true), win, "\(Brand.name) 시작하기"),
             ("onboarding-3", ob(m(.openai, key: key, step: 2), trusted: true), win, "\(Brand.name) 시작하기"),
@@ -60,11 +70,13 @@ enum Gallery {
             ("onboarding-3b-openrouter", ob(m(.openrouter, key: "", step: 2), trusted: true), win, "\(Brand.name) 시작하기"),
             ("onboarding-4", ob(m(.openai, key: key, step: 3), trusted: true), win, "\(Brand.name) 시작하기"),
             ("onboarding-5-ready", ob(m(.openai, key: key, step: 4, check: .ok), trusted: true), win, "\(Brand.name) 시작하기"),
+            ("onboarding-5-done", ob(m(.openai, key: key, step: 4, check: .ok), trusted: true, tried: ["correct", "refine", "apply"]), win, "\(Brand.name) 시작하기"),
             ("onboarding-5-notyet", ob(m(.openai, key: key, step: 4), trusted: false), win, "\(Brand.name) 시작하기"),
-            ("settings-openai", AnyView(SettingsView(model: m(.openai, key: key, step: 0, check: .ok))), Theme.settingsSize, "\(Brand.name) 설정"),
-            ("settings-openrouter", AnyView(SettingsView(model: m(.openrouter, key: "", step: 0))), Theme.settingsSize, "\(Brand.name) 설정"),
-            ("picker-openai", AnyView(ModelPickerList(provider: .openai, selection: .constant("")) {}), CGSize(width: 440, height: 330), "모델 고르기 (설정의 ‘바꾸기…’ 팝오버)"),
-            ("picker-openrouter", AnyView(ModelPickerList(provider: .openrouter, selection: .constant("")) {}), CGSize(width: 440, height: 480), "모델 고르기 (설정의 ‘바꾸기…’ 팝오버)"),
+            ("settings-openai", st(m(.openai, key: key, step: 0, check: .ok)), Theme.settingsSize, "\(Brand.name) 설정"),
+            ("settings-openrouter-recording", st(recording), Theme.settingsSize, "\(Brand.name) 설정"),
+            ("settings-notready", st(m(.openrouter, key: "", step: 0), ready: false), Theme.settingsSize, "\(Brand.name) 설정"),
+            ("picker-openai", AnyView(ModelPickerList(provider: .openai, selection: .constant("")) {}.background(Surface.page)), CGSize(width: 420, height: 340), ""),
+            ("picker-openrouter", AnyView(ModelPickerList(provider: .openrouter, selection: .constant(""), close: {}, initialQuery: "gem").background(Surface.page)), CGSize(width: 420, height: 470), ""),
         ]
         for (name, view, size, title) in shots {
             if let rep = capture(view, size: size, title: title, wait: 0.5) { write(rep, out.appendingPathComponent("\(name).png")) }
@@ -85,10 +97,10 @@ enum Gallery {
             }
             picked.append((f, f.duration))
         }
-        let demoSize = CGSize(width: 640, height: 330)
+        let demoSize = CGSize(width: 554, height: 388)
         var gifFrames: [(CGImage, Double)] = []
         for (n, (f, d)) in picked.enumerated() {
-            let v = AnyView(DemoView(hotKey: .default, fixedFrame: f).padding(20).background(Color.white))
+            let v = AnyView(DemoView(hotKey: .default, fixedFrame: f))
             guard let rep = capture(v, size: demoSize, title: nil, wait: 0.15) else { continue }
             write(rep, demoDir.appendingPathComponent(String(format: "frame-%03d.png", n + 1)))
             if let cg = rep.cgImage { gifFrames.append((cg, d)) }
@@ -100,11 +112,15 @@ enum Gallery {
 
     /// SwiftUI 뷰를 화면 밖 창에 띄워 그립니다 (창은 투명이라 보이지 않음).
     private static func capture(_ view: AnyView, size: CGSize, title: String?, wait: Double) -> NSBitmapImageRep? {
+        let chrome = (title ?? "").isEmpty == false
         let w = NSWindow(contentRect: NSRect(origin: .zero, size: size),
-                         styleMask: title == nil ? [.borderless] : [.titled, .closable], backing: .buffered, defer: false)
-        w.title = title ?? ""
+                         styleMask: chrome ? [.titled, .closable] : [.borderless], backing: .buffered, defer: false)
+        if chrome { WindowChrome.apply(w, title: title!, size: size) }
         w.appearance = NSAppearance(named: .aqua)
-        w.contentView = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+        let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+        host.sizingOptions = []                 // 제목 막대 자리만큼 창이 커지지 않도록
+        w.contentView = host
+        if chrome { w.setFrame(NSRect(origin: .zero, size: size), display: false) }
         w.alphaValue = 0
         w.orderFront(nil)
         RunLoop.main.run(until: Date().addingTimeInterval(wait))

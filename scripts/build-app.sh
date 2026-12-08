@@ -5,16 +5,16 @@
 #   ./scripts/build-app.sh --clean    SwiftPM 빌드 캐시(.build)까지 지우고 처음부터
 #
 # 바꿀 수 있는 값(환경 변수, 보통은 쓰지 않음):
-#   TABSPELL_SIGN_IDENTITY  서명 인증서 이름 (없으면 애드혹 서명)
-#   TABSPELL_OUT            결과 폴더 (기본 build)
-#   TABSPELL_BUNDLE_ID      번들 id (기본 io.github.tabspell — 미리보기용 따로 빌드할 때만 바꿈)
-#   TABSPELL_SKIP_TESTS=1   테스트 건너뛰기
+#   TTOBAK_SIGN_IDENTITY  서명 인증서 이름 (없으면 애드혹 서명)
+#   TTOBAK_OUT            결과 폴더 (기본 build)
+#   TTOBAK_BUNDLE_ID      번들 id (기본 io.github.ttobak — 미리보기용 따로 빌드할 때만 바꿈)
+#   TTOBAK_SKIP_TESTS=1   테스트 건너뛰기
 set -eu
 cd "$(dirname "$0")/.."
 
-APP_NAME="${TABSPELL_APP_NAME:-또박}"                 # 화면 이름은 Sources/TabSpell/Theme.swift의 Brand.name
-BUNDLE_ID="${TABSPELL_BUNDLE_ID:-io.github.tabspell}" # 이름을 바꿔도 그대로 (키체인·권한이 여기에 묶임)
-OUT="${TABSPELL_OUT:-build}"
+APP_NAME="${TTOBAK_APP_NAME:-또박}"                 # 화면 이름은 Sources/Ttobak/Theme.swift의 Brand.name
+BUNDLE_ID="${TTOBAK_BUNDLE_ID:-io.github.ttobak}"  # 손쉬운 사용 권한이 여기에 묶임 (바꾸면 다시 허락)
+OUT="${TTOBAK_OUT:-build}"
 VERSION="$(tr -d '[:space:]' < VERSION)"
 BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
@@ -24,7 +24,7 @@ if [ "${1:-}" = "--clean" ]; then
   rm -rf .build
 fi
 
-if [ "${TABSPELL_SKIP_TESTS:-}" != "1" ]; then
+if [ "${TTOBAK_SKIP_TESTS:-}" != "1" ]; then
   echo "▸ 테스트"
   LOG="$(mktemp)"
   if ! swift test >"$LOG" 2>&1; then cat "$LOG"; echo "테스트 실패 — 빌드를 멈춥니다."; exit 1; fi
@@ -34,13 +34,13 @@ fi
 
 echo "▸ 릴리스 빌드"
 swift build -c release >/dev/null
-BIN="$(swift build -c release --show-bin-path)/TabSpell"
+BIN="$(swift build -c release --show-bin-path)/Ttobak"
 
 APP="$OUT/$APP_NAME.app"
 echo "▸ 앱 번들: $APP"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/TabSpell"
+cp "$BIN" "$APP/Contents/MacOS/Ttobak"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp Resources/MenuBarIconTemplate.pdf Resources/MenuBarIconTemplate-notready.pdf "$APP/Contents/Resources/"
 
@@ -52,12 +52,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundleName</key><string>$APP_NAME</string>
   <key>CFBundleDisplayName</key><string>$APP_NAME</string>
-  <key>CFBundleExecutable</key><string>TabSpell</string>
+  <key>CFBundleExecutable</key><string>Ttobak</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$BUILD_NUMBER</string>
-  <key>TabSpellCommit</key><string>$COMMIT</string>
+  <key>TtobakCommit</key><string>$COMMIT</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSHighResolutionCapable</key><true/>
@@ -68,14 +68,14 @@ PLIST
 
 # 개발자 인증서가 없으면 애드혹 서명. 다시 빌드하면 서명이 바뀌어
 # 손쉬운 사용 권한을 한 번 더 켜야 합니다.
-IDENTITY="${TABSPELL_SIGN_IDENTITY:--}"
+IDENTITY="${TTOBAK_SIGN_IDENTITY:--}"
 echo "▸ 서명 (${IDENTITY})"
 codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$APP" 2>&1 | grep -v "replacing existing signature" || true
 
 echo "▸ 확인"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 codesign --verify --strict "$APP"
-for f in MacOS/TabSpell Resources/AppIcon.icns Resources/MenuBarIconTemplate.pdf Resources/MenuBarIconTemplate-notready.pdf; do
+for f in MacOS/Ttobak Resources/AppIcon.icns Resources/MenuBarIconTemplate.pdf Resources/MenuBarIconTemplate-notready.pdf; do
   [ -e "$APP/Contents/$f" ] || { echo "빠짐: $f"; exit 1; }
 done
 CDHASH="$(codesign -dvvv "$APP" 2>&1 | sed -n 's/^CDHash=//p')"

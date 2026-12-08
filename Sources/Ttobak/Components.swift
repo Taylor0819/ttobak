@@ -1,5 +1,5 @@
 import SwiftUI
-import TabSpellCore
+import TtobakCore
 
 // 시안 ② 쪽빛의 SwiftUI 부품. 색·글꼴은 Theme에서만 가져옵니다.
 
@@ -54,7 +54,7 @@ struct GroupBox2<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) { content }
             .padding(.horizontal, 12)
-            .card(.group)
+            .whitePlate(radius: 14, stroke: true)
     }
 }
 
@@ -142,22 +142,24 @@ struct StatusLine: View {
     }
 }
 
-/// 안내 상자 (주황 상자 대신): 쪽빛 방패 + 굵은 첫 줄 + 옅은 쪽빛 바탕.
+/// 안내 상자: 쪽빛 방패 + 굵은 첫 줄 + 옅은 쪽빛을 깐 흰 바탕.
 struct NoticeBox: View {
     let headline: String
     var detail: String? = nil
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "exclamationmark.shield.fill").foregroundStyle(Theme.accentC).font(.system(size: 14))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(headline).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.inkC)
-                if let detail { Text(detail).font(.system(size: 12)).foregroundStyle(Theme.ink2C) }
+        HStack(alignment: .top, spacing: 9) {
+            Image(systemName: "exclamationmark.shield.fill").foregroundStyle(Theme.accentC).font(.system(size: 14)).padding(.top, 1)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(headline).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.inkC).lineSpacing(2)
+                if let detail { Text(detail).font(.system(size: 12)).foregroundStyle(Theme.ink2C).lineSpacing(2) }
             }
             .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(10)
+        .padding(.horizontal, 13).padding(.vertical, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Theme.accentWashC))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Surface.wash))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Surface.hairline, lineWidth: 1))
     }
 }
 

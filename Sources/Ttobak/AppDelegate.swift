@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import TabSpellCore
+import TtobakCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
@@ -12,6 +12,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let connectionItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        // 예전 이름에서 설정·키 옮기기 (자동 테스트 실행에서는 실제 키체인을 건드리지 않습니다)
+        if ProcessInfo.processInfo.environment["TTOBAK_DEBUG"] != "1" { OldName.migrate() }
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         refreshStatusIcon()
         // 준비 상태(권한·키)가 바뀌면 메뉴바 아이콘을 바꿉니다. 키체인은 저장할 때만 다시 읽습니다.
@@ -103,7 +105,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func openSettings() {
         if settingsWindow == nil {
-            settingsWindow = makeWindow(title: "\(Brand.name) 설정", view: SettingsView(model: settingsModel))
+            settingsWindow = makeWindow(title: "\(Brand.name) 설정", size: Theme.settingsSize,
+                                        view: SettingsView(model: settingsModel, openGuide: { [weak self] in self?.openOnboarding() }))
         }
         show(settingsWindow!)
     }
@@ -115,15 +118,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 AppSettings.shared.onboarded = complete
                 self?.onboardingWindow?.close()
             })
-            onboardingWindow = makeWindow(title: "\(Brand.name) 시작하기", view: view)
+            onboardingWindow = makeWindow(title: "\(Brand.name) 시작하기", size: Theme.onboardingSize, view: view)
         }
         show(onboardingWindow!)
     }
 
-    private func makeWindow<V: View>(title: String, view: V) -> NSWindow {
-        let w = NSWindow(contentViewController: NSHostingController(rootView: view))
-        w.title = title
-        w.styleMask = [.titled, .closable]
+    private func makeWindow<V: View>(title: String, size: CGSize, view: V) -> NSWindow {
+        let host = NSHostingController(rootView: view)
+        host.sizingOptions = []                 // 바탕이 제목 막대까지 덮으므로 창 크기는 디자인 크기 그대로
+        let w = NSWindow(contentViewController: host)
+        WindowChrome.apply(w, title: title, size: size)
         w.isReleasedWhenClosed = false
         w.center()
         return w
@@ -134,9 +138,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         w.makeKeyAndOrderFront(nil)
     }
 
-    /// 자동 테스트용: 보이는 창을 PNG로 저장 (TABSPELL_SNAPSHOT_DIR).
+    /// 자동 테스트용: 보이는 창을 PNG로 저장 (TTOBAK_SNAPSHOT_DIR).
     private func snapshotWindows() {
-        guard let dir = ProcessInfo.processInfo.environment["TABSPELL_SNAPSHOT_DIR"] else { return }
+        guard let dir = ProcessInfo.processInfo.environment["TTOBAK_SNAPSHOT_DIR"] else { return }
         for (i, w) in NSApp.windows.enumerated() where w.isVisible {
             guard let view = w.contentView?.superview ?? w.contentView,
                   let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
@@ -148,27 +152,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    /// 자동 테스트용. TABSPELL_DEBUG=1로 실행했을 때만, 단축키·Tab·Esc와 같은 동작을 알림으로 부를 수 있습니다.
+    /// 자동 테스트용. TTOBAK_DEBUG=1로 실행했을 때만, 단축키·Tab·Esc와 같은 동작을 알림으로 부를 수 있습니다.
     private func installDebugHooks() {
-        guard ProcessInfo.processInfo.environment["TABSPELL_DEBUG"] == "1" else { return }
+        guard ProcessInfo.processInfo.environment["TTOBAK_DEBUG"] == "1" else { return }
         let c = DistributedNotificationCenter.default()
         let actions: [String: () -> Void] = [
-            "tabspell.debug.hotkey": { [weak self] in self?.coordinator.hotKeyPressed() },
-            "tabspell.debug.apply": { [weak self] in self?.coordinator.applyShowing() },
-            "tabspell.debug.dismiss": { [weak self] in self?.coordinator.dismiss() },
-            "tabspell.debug.state": { [weak self] in self.map { $0.coordinator.log("state " + $0.coordinator.debugState) } },
-            "tabspell.debug.settings": { [weak self] in self?.openSettings() },
-            "tabspell.debug.onboarding": { [weak self] in self?.openOnboarding() },
-            "tabspell.debug.check": { [weak self] in
+            "ttobak.debug.hotkey": { [weak self] in self?.coordinator.hotKeyPressed() },
+            "ttobak.debug.apply": { [weak self] in self?.coordinator.applyShowing() },
+            "ttobak.debug.dismiss": { [weak self] in self?.coordinator.dismiss() },
+            "ttobak.debug.state": { [weak self] in self.map { $0.coordinator.log("state " + $0.coordinator.debugState) } },
+            "ttobak.debug.settings": { [weak self] in self?.openSettings() },
+            "ttobak.debug.onboarding": { [weak self] in self?.openOnboarding() },
+            "ttobak.debug.check": { [weak self] in
                 guard let m = self?.settingsModel else { return }
                 m.checkKey()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self?.coordinator.log("keycheck \(m.check)") }
             },
-            "tabspell.debug.next": { [weak self] in
+            "ttobak.debug.next": { [weak self] in
                 guard let m = self?.settingsModel else { return }
                 m.onboardingStep = (m.onboardingStep + 1) % 5
             },
-            "tabspell.debug.snapshot": { [weak self] in self?.snapshotWindows() },
+            "ttobak.debug.snapshot": { [weak self] in self?.snapshotWindows() },
         ]
         for (name, action) in actions {
             c.addObserver(forName: Notification.Name(name), object: nil, queue: .main) { _ in action() }
