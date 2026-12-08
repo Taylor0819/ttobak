@@ -50,27 +50,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func trigger() { coordinator.hotKeyPressed() }
 
+    /// 설정 창과 처음 안내가 같은 값을 보도록 하나만 둡니다.
+    private lazy var settingsModel: SettingsModel = {
+        let model = SettingsModel()
+        model.onHotKeyChange = { [weak self] spec in
+            if let spec { self?.registerTrigger(spec) } else { HotKeyCenter.shared.unregister(.trigger) }
+        }
+        return model
+    }()
+
     @objc func openSettings() {
         if settingsWindow == nil {
-            let model = SettingsModel()
-            model.onHotKeyChange = { [weak self] spec in
-                if let spec { self?.registerTrigger(spec) } else { HotKeyCenter.shared.unregister(.trigger) }
-            }
-            settingsWindow = makeWindow(title: "tab-spell 설정", view: SettingsView(model: model))
+            settingsWindow = makeWindow(title: "tab-spell 설정", view: SettingsView(model: settingsModel))
         }
         show(settingsWindow!)
     }
 
     @objc func openOnboarding() {
         if onboardingWindow == nil {
-            let view = OnboardingView(
-                hotKey: AppSettings.shared.hotKey.display,
-                openSettings: { [weak self] in self?.openSettings() },
-                finish: { [weak self] in
-                    AppSettings.shared.onboarded = true
-                    self?.onboardingWindow?.close()
-                })
-            onboardingWindow = makeWindow(title: "tab-spell", view: view)
+            let view = OnboardingView(model: settingsModel, finish: { [weak self] complete in
+                // 권한과 키 확인이 모두 끝났을 때만 완료로 기록 → 아니면 다음 실행 때 다시 엽니다.
+                AppSettings.shared.onboarded = complete
+                self?.onboardingWindow?.close()
+            })
+            onboardingWindow = makeWindow(title: "tab-spell 시작하기", view: view)
         }
         show(onboardingWindow!)
     }
@@ -113,6 +116,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             "tabspell.debug.dismiss": { [weak self] in self?.coordinator.dismiss() },
             "tabspell.debug.state": { [weak self] in self.map { $0.coordinator.log("state " + $0.coordinator.debugState) } },
             "tabspell.debug.settings": { [weak self] in self?.openSettings() },
+            "tabspell.debug.onboarding": { [weak self] in self?.openOnboarding() },
+            "tabspell.debug.check": { [weak self] in
+                guard let m = self?.settingsModel else { return }
+                m.checkKey()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self?.coordinator.log("keycheck \(m.check)") }
+            },
+            "tabspell.debug.next": { [weak self] in
+                guard let m = self?.settingsModel else { return }
+                m.onboardingStep = (m.onboardingStep + 1) % 5
+            },
             "tabspell.debug.snapshot": { [weak self] in self?.snapshotWindows() },
         ]
         for (name, action) in actions {

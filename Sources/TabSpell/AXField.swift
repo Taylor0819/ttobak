@@ -12,12 +12,17 @@ final class FieldSession {
     let usedSelection: Bool
     let fieldFrame: CGRect?     // AX 좌표 (주 화면 왼쪽 위 기준)
     let caretFrame: CGRect?
+    /// tab-spell 자기 창(처음 안내의 ‘써 보기’ 칸)일 때는 AX 대신 직접 다룹니다.
+    weak var localView: NSTextView?
+    let localRange: NSRange
 
     init(element: AXUIElement, pid: pid_t, appName: String, bundleID: String, source: String,
-         usedSelection: Bool, fieldFrame: CGRect?, caretFrame: CGRect?) {
+         usedSelection: Bool, fieldFrame: CGRect?, caretFrame: CGRect?,
+         localView: NSTextView? = nil, localRange: NSRange = NSRange(location: 0, length: 0)) {
         self.element = element; self.pid = pid; self.appName = appName; self.bundleID = bundleID
         self.source = source; self.usedSelection = usedSelection
         self.fieldFrame = fieldFrame; self.caretFrame = caretFrame
+        self.localView = localView; self.localRange = localRange
     }
 }
 
@@ -49,6 +54,7 @@ enum AXField {
 
         guard let front = NSWorkspace.shared.frontmostApplication else { throw CaptureError.noFocus }
         let pid = front.processIdentifier
+        if pid == getpid() { return try captureLocal() }
         let appEl = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(appEl, 1.0)
         // Electron 앱은 이 값을 켜야 접근성 트리를 내보냅니다. 다른 앱에는 영향이 없습니다.
@@ -80,6 +86,27 @@ enum AXField {
                             usedSelection: usedSelection, fieldFrame: frame(el), caretFrame: caretFrame(el))
     }
 
+    /// 자기 창의 입력칸 (NSTextView). 자기 프로세스에 AX로 묻지 않습니다.
+    private static func captureLocal() throws -> FieldSession {
+        guard let tv = NSApp.keyWindow?.firstResponder as? NSTextView, tv.isEditable else { throw CaptureError.noFocus }
+        if tv.window?.firstResponder is NSSecureTextField { throw CaptureError.secure }
+        let full = tv.string as NSString
+        let sel = tv.selectedRange()
+        let usedSelection = sel.length > 0
+        let range = usedSelection ? sel : NSRange(location: 0, length: full.length)
+        let text = full.substring(with: range)
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw CaptureError.empty }
+        var axFrame: CGRect?
+        if let win = tv.window {
+            let onScreen = win.convertToScreen(tv.convert(tv.visibleRect, to: nil))
+            let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
+            axFrame = CGRect(x: onScreen.minX, y: primaryHeight - onScreen.maxY, width: onScreen.width, height: onScreen.height)
+        }
+        return FieldSession(element: AXUIElementCreateApplication(getpid()), pid: getpid(), appName: "tab-spell",
+                            bundleID: Bundle.main.bundleIdentifier ?? "", source: text, usedSelection: usedSelection,
+                            fieldFrame: axFrame, caretFrame: nil, localView: tv, localRange: range)
+    }
+
     static func isSecure(_ el: AXUIElement) -> Bool {
         let role = string(el, kAXRoleAttribute) ?? ""
         let subrole = string(el, kAXSubroleAttribute) ?? ""
@@ -95,6 +122,7 @@ enum AXField {
 
     /// 지금 포커스된 입력창이 세션의 그 입력창인지.
     static func isStillFocused(_ s: FieldSession) -> Bool {
+        if s.pid == getpid() { return s.localView != nil && NSApp.keyWindow?.firstResponder === s.localView }
         guard NSWorkspace.shared.frontmostApplication?.processIdentifier == s.pid else { return false }
         let appEl = AXUIElementCreateApplication(s.pid)
         AXUIElementSetMessagingTimeout(appEl, 1.0)
@@ -104,6 +132,11 @@ enum AXField {
 
     /// 지금 입력창(또는 선택 영역)의 글. 세션을 연 뒤 글이 바뀌었는지 확인할 때 씁니다.
     static func currentText(_ s: FieldSession) -> String? {
+        if let tv = s.localView {
+            let full = tv.string as NSString
+            guard NSMaxRange(s.localRange) <= full.length else { return nil }
+            return full.substring(with: s.localRange)
+        }
         let raw = s.usedSelection ? string(s.element, kAXSelectedTextAttribute) : string(s.element, kAXValueAttribute)
         return raw?.replacingOccurrences(of: "\r\n", with: "\n")
     }
@@ -115,6 +148,14 @@ enum AXField {
         guard isStillFocused(s) else { return .failure(ApplyFailure("입력창이 바뀌어서 반영하지 않았어요.")) }
         if let now = currentText(s), now != s.source {
             return .failure(ApplyFailure("그사이 글이 바뀌어서 반영하지 않았어요. 단축키를 다시 눌러 주세요."))
+        }
+        if let tv = s.localView {
+            // 되돌리기(⌘Z)가 되도록 텍스트 뷰의 편집 경로로 바꿉니다.
+            if tv.shouldChangeText(in: s.localRange, replacementString: newText) {
+                tv.replaceCharacters(in: s.localRange, with: newText)
+                tv.didChangeText()
+            }
+            return .success(.accessibility)
         }
         if tryAccessibility(newText, s) { return .success(.accessibility) }
         return pasteFallback(newText, s)

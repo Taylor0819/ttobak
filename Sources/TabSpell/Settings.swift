@@ -55,17 +55,24 @@ final class AppSettings {
 
     func key(for p: Provider) -> String {
         // 자동 테스트 전용: TABSPELL_DEBUG=1이고 가짜 서버 주소가 있을 때만 쓰는 가짜 키.
-        let env = ProcessInfo.processInfo.environment
-        if env["TABSPELL_DEBUG"] == "1", Self.baseOverride(for: p) != nil, let k = env["TABSPELL_TEST_KEY"] { return k }
+        if let k = Self.testKey(for: p) { return k }
         if let k = keyCache[p] { return k }
         let k = Keychain.get("\(p.rawValue)-api-key") ?? ""
         keyCache[p] = k
         return k
     }
     func setKey(_ k: String, for p: Provider) {
+        // 테스트 모드에서는 가짜 키를 실제 키체인에 쓰지 않습니다.
+        if Self.testKey(for: p) != nil { return }
         let t = k.trimmingCharacters(in: .whitespacesAndNewlines)
         Keychain.set("\(p.rawValue)-api-key", t)
         keyCache[p] = t
+    }
+
+    private static func testKey(for p: Provider) -> String? {
+        let env = ProcessInfo.processInfo.environment
+        guard env["TABSPELL_DEBUG"] == "1", baseOverride(for: p) != nil else { return nil }
+        return env["TABSPELL_TEST_KEY"]
     }
 
     var hotKey: HotKeySpec {
