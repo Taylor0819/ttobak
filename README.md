@@ -1,4 +1,4 @@
-# tab-spell
+# 또박
 
 맥의 **어느 앱 입력창에서든** 단축키 한 번으로 한국어 맞춤법·띄어쓰기를 고치는 메뉴바 앱입니다. ChatGPT 창에 글을 붙여 넣고 "맞춤법 봐줘"라고 할 필요가 없습니다.
 
@@ -15,7 +15,7 @@
 - 읽은 글은 설정에서 고른 곳(**OpenAI** 또는 **OpenRouter**)으로만 전송됩니다. 다른 서버는 거치지 않습니다.
 - **비밀번호 칸**과 **보안 입력**(비밀번호 입력 중, 터미널의 보안 키보드 입력 등)이 켜진 동안에는 읽지 않습니다.
 - API 키는 이 맥의 **키체인**에만 저장됩니다. 저장소에는 키가 없습니다.
-- tab-spell 서버는 없습니다. 앱을 만든 사람은 키도 글도 볼 수 없습니다.
+- 또박 서버는 없습니다. 앱을 만든 사람은 키도 글도 볼 수 없습니다.
 - **비밀번호, 개인정보, 회사 기밀**은 고른 제공사를 믿을 수 있을 때만 보내세요.
   - OpenAI(공개 정책): API로 보낸 글은 기본적으로 학습에 쓰이지 않고, 남용 감시를 위해 최대 30일 보관됩니다.
   - OpenRouter: 모델 뒤의 제공사마다 기록·학습 정책이 다릅니다. **무료(:free) 모델은 보낸 글을 기록하거나 학습에 쓸 수 있습니다.** openrouter.ai/settings/privacy에서 학습하는 제공사를 막을 수 있습니다(유료·무료 설정이 따로 있음).
@@ -27,20 +27,20 @@
 ```sh
 git clone https://github.com/Taylor0819/tab-spell.git
 cd tab-spell
-./scripts/build-app.sh          # → build/tab-spell.app
-cp -R build/tab-spell.app /Applications/
-open /Applications/tab-spell.app
+./scripts/build-app.sh          # → build/또박.app
+cp -R build/또박.app /Applications/
+open /Applications/또박.app
 ```
 
 처음 실행하면 안내 창이 뜹니다.
 
-1. **권한 설정 열기**를 누르고, 시스템 설정 → 개인정보 보호 및 보안 → **손쉬운 사용**에서 **tab-spell**을 켭니다. 목록에 없으면 `+`로 tab-spell.app을 추가합니다.
+1. **권한 설정 열기**를 누르고, 시스템 설정 → 개인정보 보호 및 보안 → **손쉬운 사용**에서 **또박**을 켭니다. 목록에 없으면 `+`로 또박.app을 추가합니다.
 2. **연결 설정…**에서 OpenAI 키를 넣거나 OpenRouter로 로그인합니다.
 3. **시작하기**를 누르면 끝. 메뉴바의 아이콘에서 설정을 다시 열 수 있습니다.
 
-> 개발자 인증서 없이 애드혹 서명으로 빌드합니다. **다시 빌드하면 서명이 바뀌어 손쉬운 사용을 한 번 껐다 켜야** 할 수 있습니다(목록에서 tab-spell을 지우고 다시 추가). 인증서가 있으면 `TABSPELL_SIGN_IDENTITY="인증서 이름" ./scripts/build-app.sh`로 빌드하세요.
+> 개발자 인증서 없이 애드혹 서명으로 빌드합니다. **다시 빌드하면 서명이 바뀌어 손쉬운 사용을 한 번 껐다 켜야** 할 수 있습니다(목록에서 또박을 지우고 다시 추가). 인증서가 있으면 `TABSPELL_SIGN_IDENTITY="인증서 이름" ./scripts/build-app.sh`로 빌드하세요.
 
-로그인할 때 자동으로 켜려면 시스템 설정 → 일반 → 로그인 항목에 tab-spell을 추가하세요.
+로그인할 때 자동으로 켜려면 시스템 설정 → 일반 → 로그인 항목에 또박을 추가하세요.
 
 ## 키 받기
 
@@ -48,7 +48,7 @@ open /Applications/tab-spell.app
 
 1. https://platform.openai.com/api-keys 에서 **Create new secret key**로 키를 만듭니다.
 2. https://platform.openai.com/settings/organization/billing 에서 결제 수단이나 크레딧을 등록합니다. API는 ChatGPT 구독과 따로 청구됩니다.
-3. tab-spell **설정 → OpenAI API 키**에 붙여 넣고 **저장**합니다.
+3. 또박 **설정 → OpenAI API 키**에 붙여 넣고 **저장**합니다.
 
 기본 모델은 `gpt-6-luna`입니다. OpenAI 문서가 비용에 민감한 작업에 권하는 현재 모델로, 가장 싼 축(입력 100만 토큰당 $0.10)입니다. 설정의 **모델 → 바꾸기…**에서 추천 목록 중에 고르거나 모델 id를 직접 넣을 수 있습니다.
 

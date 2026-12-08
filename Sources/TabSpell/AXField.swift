@@ -12,7 +12,7 @@ final class FieldSession {
     let usedSelection: Bool
     let fieldFrame: CGRect?     // AX 좌표 (주 화면 왼쪽 위 기준)
     let caretFrame: CGRect?
-    /// tab-spell 자기 창(처음 안내의 ‘써 보기’ 칸)일 때는 AX 대신 직접 다룹니다.
+    /// 이 앱 자기 창(처음 안내의 ‘써 보기’ 칸)일 때는 AX 대신 직접 다룹니다.
     weak var localView: NSTextView?
     let localRange: NSRange
 

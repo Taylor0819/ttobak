@@ -3,46 +3,67 @@ import SwiftUI
 
 /// 앱 이름. 화면에 보이는 이름은 모두 여기서 가져옵니다 (번들 이름은 scripts/build-app.sh의 APP_NAME).
 enum Brand {
-    static let name = "tab-spell"
+    static let name = "또박"
+    /// HTTP 헤더(OpenRouter X-Title)처럼 ASCII만 되는 곳에 쓰는 이름.
+    static let asciiName = "Ttobak"
 }
 
-/// 색·글꼴·간격·모서리. 디자인을 바꿀 때는 이 파일만 고칩니다.
+/// 시안 ② 쪽빛: 흰 바탕 + 쪽빛(#2F55D4) + 회색. 디자인을 바꿀 때는 이 파일만 고칩니다.
+/// 지금은 밝은 화면만 씁니다(AppDelegate에서 aqua로 고정).
 enum Theme {
-    // 색
-    static let correctAccent = NSColor.systemGreen       // ‘맞춤법’ 표시
-    static let refineAccent = NSColor.systemPurple       // ‘AI 정제’ 표시
-    static let neutralAccent = NSColor.systemGray        // 안내 메시지
-    static let insertBackground = NSColor.systemGreen.withAlphaComponent(0.28)
-    static let deleteForeground = NSColor.systemRed
-    static let errorForeground = NSColor.systemRed
-    static let okForeground = NSColor.systemGreen
-    static let text = NSColor.labelColor
-    static let secondaryText = NSColor.secondaryLabelColor
-    static let hintText = NSColor.tertiaryLabelColor
-    static let panelBorder = NSColor.separatorColor
-    static let panelMaterial = NSVisualEffectView.Material.popover
+    // MARK: 색 (AppKit)
+    static let accent = NSColor(srgbRed: 0x2F / 255, green: 0x55 / 255, blue: 0xD4 / 255, alpha: 1)
+    static let accentTint = accent.withAlphaComponent(0.11)    // 고친 글자 바탕
+    static let accentTint2 = accent.withAlphaComponent(0.055)  // 불러오는 줄
+    static let ink = NSColor(srgbRed: 0x1D / 255, green: 0x1D / 255, blue: 0x1F / 255, alpha: 1)
+    static let ink2 = NSColor(srgbRed: 0x6E / 255, green: 0x6E / 255, blue: 0x73 / 255, alpha: 1)
+    static let ink3 = NSColor(srgbRed: 0xA1 / 255, green: 0xA1 / 255, blue: 0xA6 / 255, alpha: 1)
+    static let panelBackground = NSColor.white
+    static let footLine = NSColor(srgbRed: 0xF0 / 255, green: 0xF0 / 255, blue: 0xF2 / 255, alpha: 1)
+    static let segmentBackground = NSColor(srgbRed: 0xEF / 255, green: 0xEF / 255, blue: 0xF1 / 255, alpha: 1)
+    static let keyBorder = NSColor(srgbRed: 0xD4 / 255, green: 0xD4 / 255, blue: 0xD8 / 255, alpha: 1)
+    static let errorRing = NSColor(srgbRed: 0x8E / 255, green: 0x8E / 255, blue: 0x93 / 255, alpha: 1)
 
-    // 글꼴
-    static let bodyFont = NSFont.systemFont(ofSize: 14)
-    static let deletedFont = NSFont.systemFont(ofSize: 12)
-    static let deletedSpaceFont = NSFont.systemFont(ofSize: 13, weight: .bold)
-    static let messageFont = NSFont.systemFont(ofSize: 13)
-    static let badgeFont = NSFont.systemFont(ofSize: 11, weight: .semibold)
-    static let statusFont = NSFont.systemFont(ofSize: 12)
-    static let hintFont = NSFont.systemFont(ofSize: 11)
+    // MARK: 색 (SwiftUI)
+    static let accentC = Color(nsColor: accent)
+    static let accentTintC = Color(nsColor: accentTint)
+    static let inkC = Color(nsColor: ink)
+    static let ink2C = Color(nsColor: ink2)
+    static let ink3C = Color(nsColor: ink3)
+    static let sideBackground = Color(red: 0xF6 / 255, green: 0xF6 / 255, blue: 0xF7 / 255)
+    static let groupBackground = Color(red: 0xF6 / 255, green: 0xF6 / 255, blue: 0xF7 / 255)
+    static let groupLine = Color(red: 0xE9 / 255, green: 0xE9 / 255, blue: 0xEC / 255)
+    static let cardLine = Color(red: 0xE6 / 255, green: 0xE6 / 255, blue: 0xEA / 255)
+    static let segmentBackgroundC = Color(nsColor: segmentBackground)
+    static let iconTile = Color(red: 0xF3 / 255, green: 0xF3 / 255, blue: 0xF5 / 255)
 
-    // 크기·간격·모서리 (패널)
+    // MARK: 글꼴 (SF Pro + Apple SD Gothic Neo = 시스템 글꼴, 키는 SF Mono)
+    static let bodyFont = NSFont.systemFont(ofSize: 15)
+    static let bodyMediumFont = NSFont.systemFont(ofSize: 15, weight: .medium)
+    static let deletedFont = NSFont.systemFont(ofSize: 13)
+    static let messageFont = NSFont.systemFont(ofSize: 14)
+    static let segmentFont = NSFont.systemFont(ofSize: 12, weight: .medium)
+    static let smallFont = NSFont.systemFont(ofSize: 12)
+    static let switchFont = NSFont.systemFont(ofSize: 11.5)
+    static let keyFont = NSFont.monospacedSystemFont(ofSize: 11, weight: .medium)
+    static let keyFontC = Font.system(size: 11, weight: .medium, design: .monospaced)
+    static let titleFontC = Font.system(size: 19, weight: .semibold)
+    static let subFontC = Font.system(size: 13)
+    static let capFontC = Font.system(size: 12)
+
+    // MARK: 패널 크기·간격·모서리
     static let panelWidth: CGFloat = 440
     static let panelMaxBodyHeight: CGFloat = 260
-    static let panelCornerRadius: CGFloat = 10
-    static let panelPadding: CGFloat = 12
+    static let panelCornerRadius: CGFloat = 12
     static let panelGapBelowField: CGFloat = 6
-    static let badgeCornerRadius: CGFloat = 4
-    static let badgeMinWidth: CGFloat = 54
-    static let badgeHeight: CGFloat = 18
+    static let panelBodyInsetX: CGFloat = 14
+    static let segmentCornerRadius: CGFloat = 7
+    static let keyCornerRadius: CGFloat = 4
 
-    // 창 (설정·처음 안내)
-    static let settingsSize = CGSize(width: 460, height: 400)
-    static let onboardingSize = CGSize(width: 500, height: 470)
-    static let windowPadding: CGFloat = 24
+    // MARK: 창
+    static let settingsSize = CGSize(width: 500, height: 520)
+    static let onboardingSize = CGSize(width: 660, height: 520)
+    static let sidebarWidth: CGFloat = 178
+    static let controlCornerRadius: CGFloat = 6
+    static let groupCornerRadius: CGFloat = 10
 }

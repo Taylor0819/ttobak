@@ -37,12 +37,12 @@ struct ModelPickerField: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(info?.name ?? effectiveID)
+                Text(info?.name ?? effectiveID).font(.system(size: 13)).foregroundStyle(Theme.inkC)
                 Text(info.map { "\($0.id) · \($0.priceText)" } ?? effectiveID)
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.system(size: 11.5)).foregroundStyle(Theme.ink2C).lineLimit(1)
             }
             Spacer()
-            Button("바꾸기…") { showing = true }
+            Button("바꾸기…") { showing = true }.buttonStyle(PlainButtonStyle2())
         }
         .onAppear { if provider == .openrouter { catalog.loadIfNeeded() } }
         .popover(isPresented: $showing, arrowEdge: .bottom) {
@@ -73,7 +73,7 @@ struct ModelPickerList: View {
             if provider == .openrouter {
                 HStack {
                     TextField("검색 (예: gemma, gpt, claude)", text: $query).textFieldStyle(.roundedBorder)
-                    Toggle("무료만", isOn: $freeOnly).toggleStyle(.checkbox)
+                    Toggle("무료만", isOn: $freeOnly).toggleStyle(.checkbox).tint(Theme.accentC)
                 }
             }
             List {
@@ -82,7 +82,7 @@ struct ModelPickerList: View {
                 }
                 if provider == .openrouter {
                     Section(catalog.loading ? "전체 (불러오는 중…)" : "전체 \(all.count)개") {
-                        if let e = catalog.error { Text(e).font(.caption).foregroundStyle(.red) }
+                        if let e = catalog.error { Text(e).font(.caption).foregroundStyle(Theme.inkC) }
                         ForEach(all) { row($0) }
                     }
                 }
@@ -98,6 +98,7 @@ struct ModelPickerList: View {
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .padding(12)
+        .environment(\.colorScheme, .light)
         .frame(width: 440, height: provider == .openai ? 330 : 480)
         .onAppear { if provider == .openrouter { catalog.loadIfNeeded() } }
     }
@@ -110,12 +111,12 @@ struct ModelPickerList: View {
                     HStack(spacing: 6) {
                         Text(m.name)
                         if let note = m.note { Text(note).font(.caption2).foregroundStyle(.secondary) }
-                        if m.isFree { Text(DataNotice.freeTag).font(.caption2).foregroundStyle(.orange) }
+                        if m.isFree { Text(DataNotice.freeTag).font(.caption2).foregroundStyle(Theme.ink2C).padding(.horizontal, 4).overlay(Capsule().stroke(Theme.ink3C, lineWidth: 0.5)) }
                     }
                     Text("\(m.id) · \(m.priceText)").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
-                if current { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
+                if current { Image(systemName: "checkmark").foregroundStyle(Theme.accentC) }
             }
             .contentShape(Rectangle())
         }
@@ -160,7 +161,6 @@ enum DataNotice {
 struct SensitiveNote: View {
     let provider: Provider
     var body: some View {
-        Label(DataNotice.sendLine(provider), systemImage: "exclamationmark.shield")
-            .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+        DataNoticeBox(provider: provider, showPolicy: false)
     }
 }

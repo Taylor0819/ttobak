@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var onboardingWindow: NSWindow?
     private let permissionItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let triggerItem = NSMenuItem(title: "", action: #selector(trigger), keyEquivalent: "")
+    private let connectionItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ note: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -20,6 +21,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         triggerItem.target = self
+        connectionItem.isEnabled = false
+        menu.addItem(connectionItem)          // 지금 어디에 연결돼 있는지 (시안 ②의 머리줄)
+        menu.addItem(.separator())
         menu.addItem(triggerItem)
         menu.addItem(.separator())
         menu.addItem(withTitle: "설정…", action: #selector(openSettings), keyEquivalent: ",").target = self
@@ -38,6 +42,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         triggerItem.title = "지금 입력창 교정  \(AppSettings.shared.hotKey.display)"
+        let s = AppSettings.shared
+        let hasKey = !s.key(for: s.provider).isEmpty
+        let dot = NSAttributedString(string: "● ", attributes: [.foregroundColor: hasKey ? Theme.accent : Theme.ink3,
+                                                                  .font: NSFont.systemFont(ofSize: 9)])
+        let text = NSMutableAttributedString(attributedString: dot)
+        text.append(NSAttributedString(string: hasKey ? "\(s.provider.displayName) · \(s.config().model) 연결됨" : "모델이 연결되지 않았어요",
+                                       attributes: [.foregroundColor: Theme.ink2, .font: NSFont.systemFont(ofSize: 12)]))
+        connectionItem.attributedTitle = text
         permissionItem.title = AXIsProcessTrusted() ? "손쉬운 사용: 허용됨" : "손쉬운 사용: 필요함 (처음 안내 참고)"
     }
 

@@ -4,7 +4,7 @@ import TabSpellCore
 /// 단축키 한 번 → 맞춤법 교정본, 한 번 더 → AI 정제본(번갈아). Tab 적용, Esc 닫기.
 final class Coordinator {
     private let panel = Panel()
-    private let client = LLMClient(appTitle: Brand.name)
+    private let client = LLMClient(appTitle: Brand.asciiName)
     private var session: FieldSession?
     private var results: [Mode: String] = [:]
     private var mode: Mode = .correct
