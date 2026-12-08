@@ -10,7 +10,7 @@ final class Panel {
     private let textView = NSTextView()
     private let scroll = NSScrollView()
     private let hintLabel = NSTextField(labelWithString: "")
-    private let width: CGFloat = 440
+    private let width: CGFloat = Theme.panelWidth
     private var anchor: (field: CGRect?, caret: CGRect?, mouse: CGPoint) = (nil, nil, .zero)
 
     var isVisible: Bool { panel.isVisible }
@@ -30,28 +30,28 @@ final class Panel {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
 
         let bg = NSVisualEffectView()
-        bg.material = .popover
+        bg.material = Theme.panelMaterial
         bg.state = .active
         bg.wantsLayer = true
-        bg.layer?.cornerRadius = 10
+        bg.layer?.cornerRadius = Theme.panelCornerRadius
         bg.layer?.masksToBounds = true
         bg.layer?.borderWidth = 1
-        bg.layer?.borderColor = NSColor.separatorColor.cgColor
+        bg.layer?.borderColor = Theme.panelBorder.cgColor
         panel.contentView = bg
 
-        modeLabel.font = .systemFont(ofSize: 11, weight: .semibold)
+        modeLabel.font = Theme.badgeFont
         modeLabel.textColor = .white
         modeLabel.wantsLayer = true
-        modeLabel.layer?.cornerRadius = 4
+        modeLabel.layer?.cornerRadius = Theme.badgeCornerRadius
         modeLabel.alignment = .center
-        statusLabel.font = .systemFont(ofSize: 12)
+        statusLabel.font = Theme.statusFont
         statusLabel.textColor = .secondaryLabelColor
         statusLabel.lineBreakMode = .byTruncatingTail
         spinner.style = .spinning
         spinner.controlSize = .small
         spinner.isDisplayedWhenStopped = false
-        hintLabel.font = .systemFont(ofSize: 11)
-        hintLabel.textColor = .tertiaryLabelColor
+        hintLabel.font = Theme.hintFont
+        hintLabel.textColor = Theme.hintText
 
         textView.isEditable = false
         textView.isSelectable = false
@@ -73,8 +73,8 @@ final class Panel {
         NSLayoutConstraint.activate([
             modeLabel.leadingAnchor.constraint(equalTo: bg.leadingAnchor, constant: 12),
             modeLabel.topAnchor.constraint(equalTo: bg.topAnchor, constant: 10),
-            modeLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: 54),
-            modeLabel.heightAnchor.constraint(equalToConstant: 18),
+            modeLabel.widthAnchor.constraint(greaterThanOrEqualToConstant: Theme.badgeMinWidth),
+            modeLabel.heightAnchor.constraint(equalToConstant: Theme.badgeHeight),
             spinner.leadingAnchor.constraint(equalTo: modeLabel.trailingAnchor, constant: 8),
             spinner.centerYAnchor.constraint(equalTo: modeLabel.centerYAnchor),
             statusLabel.leadingAnchor.constraint(equalTo: spinner.trailingAnchor, constant: 4),
@@ -113,7 +113,7 @@ final class Panel {
         let switchHint = "\(hotKey) \(mode.other.label)" + (otherReady ? "" : " 보기")
         if changes == 0 {
             statusLabel.stringValue = mode == .correct ? "고칠 곳 없음" : "다듬을 곳 없음"
-            statusLabel.textColor = .systemGreen
+            statusLabel.textColor = Theme.okForeground
             setBody(nil)
             hintLabel.stringValue = "Esc 닫기 · \(switchHint)"
         } else {
@@ -127,14 +127,14 @@ final class Panel {
 
     func showMessage(_ text: String, isError: Bool, mode: Mode? = nil) {
         if let mode { setMode(mode) } else {
-            modeLabel.stringValue = "tab-spell"
-            modeLabel.layer?.backgroundColor = NSColor.systemGray.cgColor
+            modeLabel.stringValue = Brand.name
+            modeLabel.layer?.backgroundColor = Theme.neutralAccent.cgColor
         }
         spinner.stopAnimation(nil)
         statusLabel.stringValue = ""
         let attr = NSAttributedString(string: text, attributes: [
-            .font: NSFont.systemFont(ofSize: 13),
-            .foregroundColor: isError ? NSColor.systemRed : NSColor.labelColor,
+            .font: Theme.messageFont,
+            .foregroundColor: isError ? Theme.errorForeground : Theme.text,
         ])
         setBody(attr)
         hintLabel.stringValue = "Esc 닫기"
@@ -150,7 +150,7 @@ final class Panel {
 
     private func setMode(_ mode: Mode) {
         modeLabel.stringValue = " \(mode.label) "
-        modeLabel.layer?.backgroundColor = (mode == .correct ? NSColor.systemGreen : NSColor.systemPurple).cgColor
+        modeLabel.layer?.backgroundColor = (mode == .correct ? Theme.correctAccent : Theme.refineAccent).cgColor
     }
 
     private func setBody(_ attr: NSAttributedString?) {
@@ -159,8 +159,7 @@ final class Panel {
     }
 
     private func render(_ ops: [DiffOp], showDeletions: Bool) -> NSAttributedString {
-        let font = NSFont.systemFont(ofSize: 14)
-        let base: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.labelColor]
+        let base: [NSAttributedString.Key: Any] = [.font: Theme.bodyFont, .foregroundColor: Theme.text]
         let out = NSMutableAttributedString()
         for op in ops {
             switch op {
@@ -168,18 +167,18 @@ final class Panel {
                 out.append(NSAttributedString(string: s, attributes: base))
             case .insert(let s):
                 var a = base
-                a[.backgroundColor] = NSColor.systemGreen.withAlphaComponent(0.28)
+                a[.backgroundColor] = Theme.insertBackground
                 out.append(NSAttributedString(string: s, attributes: a))
             case .delete(let s):
                 guard showDeletions else { continue }
                 if s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     // 지운 띄어쓰기는 빨간 세로 막대로
                     out.append(NSAttributedString(string: "|", attributes: [
-                        .font: NSFont.systemFont(ofSize: 13, weight: .bold), .foregroundColor: NSColor.systemRed,
+                        .font: Theme.deletedSpaceFont, .foregroundColor: Theme.deleteForeground,
                     ]))
                 } else {
                     out.append(NSAttributedString(string: s, attributes: [
-                        .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.systemRed,
+                        .font: Theme.deletedFont, .foregroundColor: Theme.deleteForeground,
                         .strikethroughStyle: NSUnderlineStyle.single.rawValue,
                     ]))
                 }
@@ -195,7 +194,7 @@ final class Panel {
         if !scroll.isHidden, let lm = textView.layoutManager, let tc = textView.textContainer {
             tc.containerSize = NSSize(width: width - 24, height: .greatestFiniteMagnitude)
             lm.ensureLayout(for: tc)
-            bodyHeight = min(ceil(lm.usedRect(for: tc).height) + 6, 260)
+            bodyHeight = min(ceil(lm.usedRect(for: tc).height) + 6, Theme.panelMaxBodyHeight)
         }
         scroll.constraints.filter { $0.firstAttribute == .height }.forEach { scroll.removeConstraint($0) }
         scroll.heightAnchor.constraint(equalToConstant: bodyHeight).isActive = true
@@ -208,7 +207,7 @@ final class Panel {
     private func placement(size: NSSize) -> NSRect {
         let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
         func cocoa(_ r: CGRect) -> NSRect { NSRect(x: r.minX, y: primaryHeight - r.maxY, width: r.width, height: r.height) }
-        let gap: CGFloat = 6
+        let gap = Theme.panelGapBelowField
 
         var candidates: [NSRect] = []
         if let f = anchor.field, f.height < 400 { candidates.append(cocoa(f)) }

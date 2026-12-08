@@ -13,8 +13,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let b = statusItem.button {
-            b.image = NSImage(systemSymbolName: "character.cursor.ibeam.ko", accessibilityDescription: "tab-spell")
-                ?? NSImage(systemSymbolName: "text.cursor", accessibilityDescription: "tab-spell")
+            b.image = NSImage(systemSymbolName: "character.cursor.ibeam.ko", accessibilityDescription: Brand.name)
+                ?? NSImage(systemSymbolName: "text.cursor", accessibilityDescription: Brand.name)
             b.image?.isTemplate = true
         }
         let menu = NSMenu()
@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         permissionItem.isEnabled = false
         menu.addItem(permissionItem)
         menu.addItem(.separator())
-        menu.addItem(withTitle: "tab-spell 종료", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(withTitle: "\(Brand.name) 종료", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = menu
 
         coordinator.onNeedsPermission = { [weak self] in self?.openOnboarding() }
@@ -61,7 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func openSettings() {
         if settingsWindow == nil {
-            settingsWindow = makeWindow(title: "tab-spell 설정", view: SettingsView(model: settingsModel))
+            settingsWindow = makeWindow(title: "\(Brand.name) 설정", view: SettingsView(model: settingsModel))
         }
         show(settingsWindow!)
     }
@@ -73,7 +73,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 AppSettings.shared.onboarded = complete
                 self?.onboardingWindow?.close()
             })
-            onboardingWindow = makeWindow(title: "tab-spell 시작하기", view: view)
+            onboardingWindow = makeWindow(title: "\(Brand.name) 시작하기", view: view)
         }
         show(onboardingWindow!)
     }

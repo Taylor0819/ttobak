@@ -31,7 +31,7 @@ enum CaptureError: Error {
 
     var message: String {
         switch self {
-        case .notTrusted: return "손쉬운 사용 권한이 필요해요. 메뉴바 tab-spell → 처음 안내를 열어 주세요."
+        case .notTrusted: return "손쉬운 사용 권한이 필요해요. 메뉴바 \(Brand.name) → 처음 안내를 열어 주세요."
         case .noFocus: return "글을 쓰는 입력창을 찾지 못했어요. 입력창을 한 번 클릭한 뒤 다시 눌러 주세요."
         case .secure: return "비밀번호 칸이나 보안 입력 중에는 읽지 않아요."
         case .noText: return "이 입력창은 글을 읽을 수 없게 되어 있어요. 고칠 부분을 선택한 뒤 다시 눌러 보세요."
@@ -102,7 +102,7 @@ enum AXField {
             let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
             axFrame = CGRect(x: onScreen.minX, y: primaryHeight - onScreen.maxY, width: onScreen.width, height: onScreen.height)
         }
-        return FieldSession(element: AXUIElementCreateApplication(getpid()), pid: getpid(), appName: "tab-spell",
+        return FieldSession(element: AXUIElementCreateApplication(getpid()), pid: getpid(), appName: Brand.name,
                             bundleID: Bundle.main.bundleIdentifier ?? "", source: text, usedSelection: usedSelection,
                             fieldFrame: axFrame, caretFrame: nil, localView: tv, localRange: range)
     }

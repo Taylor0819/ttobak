@@ -37,13 +37,17 @@ public final class LLMClient: @unchecked Sendable {
     public static let efforts: [String?] = ["none", "minimal", nil]
 
     private let session: URLSession
+    private let appTitle: String
     private var effortIndex: [String: Int] = [:]
     private let lock = NSLock()
 
-    public init(session: URLSession = .shared) { self.session = session }
+    public init(session: URLSession = .shared, appTitle: String = "tab-spell") {
+        self.session = session
+        self.appTitle = appTitle
+    }
 
     public func complete(mode: Mode, text: String, config: ProviderConfig) async throws -> String {
-        guard !config.apiKey.isEmpty else { throw LLMError("메뉴바 tab-spell → 설정에서 키를 먼저 넣어 주세요.") }
+        guard !config.apiKey.isEmpty else { throw LLMError("설정에서 키를 먼저 넣어 주세요.") }
         let memo = "\(config.provider.rawValue)|\(config.model)"
         var i = lock.withLock { effortIndex[memo] ?? 0 }
         while i < Self.efforts.count {
@@ -88,7 +92,7 @@ public final class LLMClient: @unchecked Sendable {
         req.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization")
         if config.provider == .openrouter {
             req.setValue("https://github.com/Taylor0819/tab-spell", forHTTPHeaderField: "HTTP-Referer")
-            req.setValue("tab-spell", forHTTPHeaderField: "X-Title")
+            req.setValue(appTitle, forHTTPHeaderField: "X-Title")
         }
         var body: [String: Any] = [
             "model": config.model,

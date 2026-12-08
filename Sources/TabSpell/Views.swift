@@ -52,7 +52,7 @@ final class SettingsModel: ObservableObject {
         check = .checking
         Task { @MainActor in
             do {
-                _ = try await LLMClient().complete(mode: .correct, text: "확인", config: config)
+                _ = try await LLMClient(appTitle: Brand.name).complete(mode: .correct, text: "확인", config: config)
                 self.check = .ok
             } catch {
                 self.check = .failed(error.localizedDescription)
@@ -154,7 +154,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 400)
+        .frame(width: Theme.settingsSize.width, height: Theme.settingsSize.height)
     }
 }
 
@@ -202,8 +202,8 @@ struct OnboardingView: View {
                 }
             }
         }
-        .padding(24)
-        .frame(width: 500, height: 470)
+        .padding(Theme.windowPadding)
+        .frame(width: Theme.onboardingSize.width, height: Theme.onboardingSize.height)
         .onReceive(timer) { _ in trusted = AXIsProcessTrusted() }
     }
 
@@ -212,7 +212,7 @@ struct OnboardingView: View {
     // 1. 사용 방법
     private var usage: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("tab-spell은 어느 앱의 입력창에서든 맞춤법·띄어쓰기를 고쳐 줍니다.").font(.title3.bold())
+            Text("\(Brand.name)은 어느 앱의 입력창에서든 맞춤법·띄어쓰기를 고쳐 줍니다.").font(.title3.bold())
                 .fixedSize(horizontal: false, vertical: true)
             row("1", "글을 쓰다가 \(model.hotKey.display)를 누르면, 그 입력창의 글(선택한 부분이 있으면 그 부분만)을 읽어 바로 아래에 맞춤법 교정본을 띄워요.")
             row("2", "한 번 더 누르면 같은 자리에 AI 정제본(더 매끄럽게 다듬은 글)이 떠요. 또 누르면 교정본으로 돌아가요.")
@@ -238,7 +238,7 @@ struct OnboardingView: View {
             status(trusted, ok: "권한이 켜져 있어요.", bad: "아직 꺼져 있어요.")
             if !trusted {
                 Button("권한 설정 열기") { Permission.request() }
-                Text("시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 tab-spell을 켜 주세요. 켜면 여기가 바로 초록색으로 바뀌어요.")
+                Text("시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 \(Brand.name)을 켜 주세요. 켜면 여기가 바로 초록색으로 바뀌어요.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -292,7 +292,7 @@ struct OnboardingView: View {
             row("🔑", "API 키는 이 맥의 키체인에만 저장돼요. 다른 곳에 보관하거나 보내지 않아요.")
             row("⌨️", "단축키를 누를 때만 그 입력창의 글을 읽어요. 평소 타이핑은 읽지도 보내지도 않아요.")
             row("➡️", "읽은 글은 이 맥에서 고른 곳(\(model.provider.displayName))으로 바로 가요. 그 밖의 서버는 거치지 않아요.")
-            row("🙈", "tab-spell 서버는 없어요. 앱을 만든 사람은 키도 글도 볼 수 없어요.")
+            row("🙈", "\(Brand.name) 서버는 없어요. 앱을 만든 사람은 키도 글도 볼 수 없어요.")
             row("🔒", "비밀번호 칸과 보안 입력 중에는 읽지 않아요.")
             Text("보낸 글은 \(model.provider.displayName)의 정책에 따라 처리돼요.")
                 .font(.caption).foregroundStyle(.secondary)

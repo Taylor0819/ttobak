@@ -4,6 +4,7 @@ import TabSpellCore
 
 /// 키는 macOS 키체인(로그인 키체인)에만 저장합니다. 저장소에는 아무것도 남지 않습니다.
 enum Keychain {
+    /// 저장 위치 이름. 앱 이름이 바뀌어도 그대로 둬야 저장된 키를 잃지 않습니다.
     static let service = "tab-spell"
 
     static func get(_ account: String) -> String? {
@@ -31,7 +32,7 @@ enum Keychain {
         var add = base
         add[kSecValueData as String] = Data(value.utf8)
         add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlocked
-        add[kSecAttrLabel as String] = "tab-spell API key"
+        add[kSecAttrLabel as String] = "\(Brand.name) API key"
         return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
     }
 }

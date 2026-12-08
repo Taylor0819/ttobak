@@ -133,7 +133,7 @@ final class OpenRouterLogin {
     }
 
     private static func page(_ msg: String) -> String {
-        "<!doctype html><meta charset=utf-8><title>tab-spell</title><body style=\"font:16px -apple-system;padding:40px\">\(msg)</body>"
+        "<!doctype html><meta charset=utf-8><title>\(Brand.name)</title><body style=\"font:16px -apple-system;padding:40px\">\(msg)</body>"
     }
 
     static func randomToken() -> String {
