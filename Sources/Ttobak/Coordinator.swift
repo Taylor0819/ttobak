@@ -125,7 +125,7 @@ final class Coordinator {
         panel.showResult(mode, source: s.source, result: r, hotKey: hotKeyText, otherReady: results[mode.other] != nil)
         setKeys(apply: r != s.source)
         if s.pid == getpid() { NotificationCenter.default.post(name: Self.tryProgress, object: nil, userInfo: ["event": mode.rawValue]) }
-        log("show mode=\(mode.rawValue) changed=\(r != s.source) result=\(r.debugDescription)")
+        log("show mode=\(mode.rawValue) changed=\(r != s.source) chars=\(r.count)")   // 글 내용은 남기지 않음
     }
 
     // MARK: Tab / Esc
