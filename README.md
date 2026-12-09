@@ -57,7 +57,22 @@ open /Applications/또박.app
 4. **보안**: 무엇이 어디로 가는지 한 번 더 보여 줍니다.
 5. **써 보기**: 틀린 글이 들어 있는 칸에서 직접 눌러 봅니다.
 
-<!-- SHOT: onboarding — 처음 안내 1단계와 5단계 (유리 디자인 적용 후 찍어 docs/images/onboarding-1.png, onboarding-5.png로 넣음) -->
+<p align="center"><img src="docs/images/onboarding-1.png" width="640" alt="처음 안내 1단계: 움직이는 예시 안에 실제 패널이 뜨고, 왼쪽 줄이 지금 장면을 따라 켜짐"></p>
+
+<table>
+  <tr>
+    <td><img src="docs/images/onboarding-3.png" alt="3단계 모델 연결: OpenAI·OpenRouter 선택, 키, 모델, 키 확인"></td>
+    <td><img src="docs/images/onboarding-4.png" alt="4단계 보안: 이 맥에서 고른 제공사로만, 단축키를 누를 때 그 글만. 중간 서버 없음"></td>
+  </tr>
+  <tr>
+    <td align="center">3. 모델 연결</td>
+    <td align="center">4. 보안</td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/images/onboarding-5.png" width="640" alt="5단계 써 보기: 틀린 글이 든 칸에서 직접 단축키를 눌러 보고, 교정·AI 정제·넣기에 하나씩 체크가 켜짐"></p>
+
+<sub>화면 그림은 앱이 화면 밖에 그린 미리보기입니다. 실제 창의 유리(macOS 26의 Liquid Glass)는 뒤 배경이 비쳐 조금 다르게 보입니다. macOS 14·15에서는 반투명 재질, ‘투명도 줄이기’를 켜면 불투명 흰 카드로 그립니다.</sub>
 
 메뉴바의 또박 아이콘에서 **설정…**과 **처음 안내…**를 언제든 다시 열 수 있습니다. 권한이나 키가 아직 없으면 아이콘의 커서가 흐리게 보이고, 메뉴 맨 위에 "준비 안 됨"이라고 나옵니다.
 
@@ -82,11 +97,20 @@ open /Applications/또박.app
 - 기본 모델은 `openai/gpt-6-luna`입니다. **모델 → 바꾸기…**에서 OpenRouter의 전체 모델 목록(공개 목록을 그때 받아 옴)을 검색하고, **무료만** 걸러 보고, 가격을 비교해 고를 수 있습니다. 무료 모델이 아니면 OpenRouter 계정에 크레딧이 있어야 합니다.
 - 무료(`:free`) 모델에는 목록에서 **기록·학습 가능** 표시가 붙고, 처음 고를 때 한 번 안내가 뜹니다. 아래 [보안](#보안)을 꼭 읽어 주세요.
 
-<!-- SHOT: settings — 설정 창과 모델 고르기 (유리 디자인 적용 후 찍어 docs/images/settings.png, picker.png로 넣음) -->
+<table>
+  <tr>
+    <td valign="top"><img src="docs/images/settings.png" width="380" alt="설정 창: 교정 단축키, 모델 연결(공급자, 키, 모델), 보내기 전 안내"></td>
+    <td valign="top"><img src="docs/images/picker.png" width="300" alt="모델 고르기: 검색, 무료만, 추천과 검색 결과, 입력·출력 가격"></td>
+  </tr>
+  <tr>
+    <td align="center">설정</td>
+    <td align="center">모델 → 바꾸기… (OpenRouter 목록을 “gem”으로 검색)</td>
+  </tr>
+</table>
 
 ### 단축키 바꾸기
 
-처음 안내 1단계나 **설정 → 단축키**에서 **단축키 바꾸기**를 누르고 새 조합을 누릅니다(Esc는 취소).
+처음 안내 1단계나 **설정 → 교정 단축키**에서 **단축키 바꾸기**를 누르고 새 조합을 누릅니다(Esc는 취소).
 
 - ⌘·⌥·⌃ 중 하나 이상이 들어가야 합니다.
 - macOS가 이미 쓰는 조합(⌘Space Spotlight, ⌃Space 한/영 전환, ⌘C·⌘V, 화면 캡처 등)을 누르면 알려 주고, **다시 고르기**와 **그래도 쓰기** 중에 고르게 합니다.

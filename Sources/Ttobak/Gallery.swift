@@ -120,7 +120,11 @@ enum Gallery {
         let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
         host.sizingOptions = []                 // 제목 막대 자리만큼 창이 커지지 않도록
         w.contentView = host
-        if chrome { w.setFrame(NSRect(origin: .zero, size: size), display: false) }
+        if chrome {
+            w.setFrame(NSRect(origin: .zero, size: size), display: false)
+            // 화면 밖에서는 창 단추가 검은 점으로 그려져서, 숨기고 시안처럼 옅은 점 세 개를 직접 그립니다.
+            for b in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] { w.standardWindowButton(b)?.isHidden = true }
+        }
         w.alphaValue = 0
         w.orderFront(nil)
         RunLoop.main.run(until: Date().addingTimeInterval(wait))
@@ -130,6 +134,28 @@ enum Gallery {
         let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds)
         if let rep { v.cacheDisplay(in: v.bounds, to: rep) }
         w.orderOut(nil)
+        guard chrome, let rep else { return rep }
+        return windowShape(rep, size: size)
+    }
+
+    /// 창 그림: 둥근 모서리(16pt) 밖은 투명, 왼쪽 위에 옅은 창 단추 세 개.
+    private static func windowShape(_ src: NSBitmapImageRep, size: CGSize) -> NSBitmapImageRep {
+        let scale = CGFloat(src.pixelsWide) / size.width
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: src.pixelsWide, pixelsHigh: src.pixelsHigh,
+                                         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let ctx = NSGraphicsContext(bitmapImageRep: rep) else { return src }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = ctx
+        ctx.cgContext.scaleBy(x: scale, y: scale)
+        let bounds = NSRect(origin: .zero, size: size)
+        NSBezierPath(roundedRect: bounds, xRadius: 16, yRadius: 16).addClip()
+        src.draw(in: bounds)
+        NSColor.white.withAlphaComponent(0.34).setFill()
+        for i in 0..<3 {
+            NSBezierPath(ovalIn: NSRect(x: 18 + CGFloat(i) * 20, y: size.height - 16 - 12, width: 12, height: 12)).fill()
+        }
+        NSGraphicsContext.restoreGraphicsState()
         return rep
     }
 
