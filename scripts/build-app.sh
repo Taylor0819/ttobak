@@ -3,6 +3,7 @@
 #
 #   ./scripts/build-app.sh            결과: build/또박.app
 #   ./scripts/build-app.sh --clean    SwiftPM 빌드 캐시(.build)까지 지우고 처음부터
+#   ./scripts/build-app.sh --install  만든 뒤 /Applications/또박.app으로 옮겨 설치하고 실행 (켜져 있던 또박은 종료)
 #
 # 바꿀 수 있는 값(환경 변수, 보통은 쓰지 않음):
 #   TTOBAK_SIGN_IDENTITY  서명 인증서 이름 (없으면 애드혹 서명)
@@ -19,7 +20,16 @@ VERSION="$(tr -d '[:space:]' < VERSION)"
 BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 
-if [ "${1:-}" = "--clean" ]; then
+CLEAN=0; INSTALL=0
+for arg in "$@"; do
+  case "$arg" in
+    --clean) CLEAN=1 ;;
+    --install) INSTALL=1 ;;
+    *) echo "모르는 옵션: $arg (--clean, --install)"; exit 2 ;;
+  esac
+done
+
+if [ "$CLEAN" = 1 ]; then
   echo "▸ 빌드 캐시 지우기"
   rm -rf .build
 fi
@@ -81,3 +91,14 @@ done
 CDHASH="$(codesign -dvvv "$APP" 2>&1 | sed -n 's/^CDHash=//p')"
 echo "built: $(cd "$(dirname "$APP")" && pwd)/$(basename "$APP")"
 echo "       $APP_NAME $VERSION ($BUILD_NUMBER, $COMMIT) · $BUNDLE_ID · cdhash $CDHASH"
+
+if [ "$INSTALL" = 1 ]; then
+  DEST="/Applications/$APP_NAME.app"
+  echo "▸ 설치: $DEST"
+  osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
+  sleep 1
+  rm -rf "$DEST"
+  ditto "$APP" "$DEST"
+  open "$DEST"
+  echo "       설치하고 실행했습니다. 다시 빌드한 앱이면 서명이 바뀌어 손쉬운 사용을 한 번 더 켜야 합니다."
+fi

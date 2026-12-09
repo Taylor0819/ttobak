@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 import TtobakCore
 
@@ -392,11 +393,12 @@ struct SettingsView: View {
     // MARK: 아래
 
     private var footer: some View {
-        HStack {
+        HStack(spacing: 18) {
             Button { openGuide() } label: {
                 HStack(spacing: 6) { Image(systemName: "arrow.counterclockwise"); Text("처음 안내 다시 보기") }
             }
             .buttonStyle(TextButtonStyle())
+            LoginItemToggle()
             if !model.status.isEmpty {
                 Text(model.status).font(.system(size: 12)).foregroundStyle(Theme.ink2C).lineLimit(1).padding(.leading, 12)
             }
@@ -406,6 +408,30 @@ struct SettingsView: View {
             }
             .buttonStyle(PillButtonStyle(height: 42)).keyboardShortcut(.defaultAction)
         }
+    }
+}
+
+/// 로그인 시 열기 (기본 꺼짐). macOS의 로그인 항목(SMAppService)에 또박을 올리거나 내립니다.
+struct LoginItemToggle: View {
+    @State private var on = SMAppService.mainApp.status == .enabled
+    @State private var note = ""
+    var body: some View {
+        Toggle(isOn: Binding(get: { on }, set: set)) {
+            Text("로그인 시 열기").font(.system(size: 13)).foregroundStyle(Theme.ink2C)
+        }
+        .toggleStyle(.switch).controlSize(.mini)
+        .help(note.isEmpty ? "맥에 로그인하면 \(Brand.name)가 메뉴바에 저절로 켜져요." : note)
+    }
+    private func set(_ v: Bool) {
+        do {
+            if v { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+            note = ""
+        } catch {
+            note = "바꾸지 못했어요: \(error.localizedDescription)"
+        }
+        on = SMAppService.mainApp.status == .enabled
+        // 시스템 설정에서 승인이 필요하면(requiresApproval) 로그인 항목 설정을 엽니다.
+        if v, SMAppService.mainApp.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
     }
 }
 

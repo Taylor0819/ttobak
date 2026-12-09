@@ -1,53 +1,227 @@
 <p align="center">
-  <img src="docs/images/logo.png" width="128" height="128" alt="또박 로고">
+  <img src="docs/images/logo.png" width="128" height="128" alt="Ttobak logo">
 </p>
 
-<h1 align="center">또박</h1>
+<h1 align="center">또박 (Ttobak)</h1>
 
-<p align="center">맥의 <b>어느 앱 입력창에서든</b> 단축키 한 번으로 한국어 맞춤법·띄어쓰기를 고치는 메뉴바 앱</p>
+<p align="center">A macOS menu bar app that fixes Korean spelling and spacing in <b>any app's text field</b> with one hotkey.<br>
+맥의 <b>어느 앱 입력창에서든</b> 단축키 한 번으로 한국어 맞춤법·띄어쓰기를 고치는 메뉴바 앱</p>
 
-> **상태:** 만든 사람이 자기 맥(macOS 26.6.2)에 최종 빌드를 설치해 권한을 켜고, 키를 넣고, 써 보았습니다. 다만 앱을 하나씩 정해 확인하지는 않았으므로 아래 [앱별 동작](#앱별-동작)은 아직 **준비 중**입니다.
+<p align="center"><a href="#english">English</a> | <a href="#한국어">한국어</a></p>
 
-ChatGPT 창에 글을 붙여 넣고 "맞춤법 봐줘"라고 할 필요가 없습니다. 쓰던 자리에서 단축키를 누르면, 입력창 바로 아래에 고친 글이 뜨고, Tab 한 번이면 들어갑니다.
+---
 
-<!-- SHOT: chrome-usage — 크롬의 글상자 + 그 아래 뜬 또박 패널 (최종 빌드에서 찍어 docs/images/chrome-usage.png로 넣음) -->
+## English
+
+> **Status:** the maker has installed it on their own Mac (macOS 26.6.2) and uses it. It has not yet been checked app by app, so [Per-app behaviour](#per-app-behaviour) is still marked *in progress*.
+
+No more pasting your text into ChatGPT and asking it to check the spelling. Press the hotkey where you are typing: the corrected text appears right below the field, and Tab puts it in.
+
+The pictures show the app's Korean interface.
 
 <p align="center">
-  <img src="docs/images/demo.gif" width="560" alt="글을 틀리게 쓰고 단축키를 누르면 교정본, 한 번 더 누르면 AI 정제본, Tab으로 입력창에 들어가는 모습">
+  <img src="docs/images/demo.gif" width="560" alt="Typing with mistakes, pressing the hotkey for the correction, pressing again for the AI rewrite, and Tab to put it in the field">
 </p>
 
-## 쓰는 법 (세 단계)
+### How to use it
 
-**1. 글을 쓰다가 ⌃⌥K** — 지금 입력창의 글(선택한 부분이 있으면 그 부분만)을 읽어, 입력창 바로 아래에 **맞춤법** 교정본을 띄웁니다. 바뀐 곳은 쪽빛으로 표시됩니다.
+**1. Press ⌃⌥K while typing.** Ttobak reads the text in the current field (or only the selected part, if you selected some) and shows the **spelling** correction right below it. Changes are marked in indigo.
 
-<p align="center"><img src="docs/images/panel-2-correct.png" width="504" alt="맞춤법 교정본 패널"></p>
+<p align="center"><img src="docs/images/panel-2-correct.png" width="504" alt="Spelling correction panel"></p>
+
+- Indigo letters on a light background: new or changed letters
+- Light background with an underline: a space was added
+- Thin vertical bar: a space was removed
+- Small faint strikethrough: letters deleted without replacement
+
+**2. Press ⌃⌥K again** for the **AI rewrite**: the same meaning, language, tone (casual or polite) and length, but smoother. Press again to go back to the correction. Both results are kept, so switching does not send a new request.
+
+<p align="center"><img src="docs/images/panel-3-refine.png" width="504" alt="AI rewrite panel"></p>
+
+**3. Tab puts it in, Esc closes.** Whichever version is showing goes into the field. Tab and Esc are only taken over while the panel is open.
+
+If there is nothing to fix, it says so.
+
+<p align="center"><img src="docs/images/panel-4-clean.png" width="504" alt="Nothing to fix"></p>
+
+### Install
+
+You need macOS 14 or later and Swift 6 (Xcode or the Command Line Tools).
+
+```sh
+git clone https://github.com/Taylor0819/ttobak.git
+cd ttobak
+./scripts/build-app.sh --install   # test → build → /Applications/또박.app, then open it
+```
+
+The app belongs in **/Applications**, so that Spotlight and Launchpad find it. `--install` copies it there; without it the app is only in `build/`.
+
+On first launch a setup window opens, in five steps:
+
+1. **How to use**: a moving example and the current hotkey. You can **change the hotkey** here.
+2. **Accessibility permission**: click **권한 설정 열기** (Open settings), then switch on **또박** in System Settings → Privacy & Security → **Accessibility**. If it is not listed, add 또박.app with `+`.
+3. **Connect a model**: enter an OpenAI key or sign in with OpenRouter, then **키 확인** (Check key).
+4. **Security**: shows once more what goes where.
+5. **Try it**: press the hotkey in a field that has mistakes in it.
+
+<p align="center"><img src="docs/images/onboarding-1.png" width="640" alt="Setup step 1: a moving example with the real panel"></p>
+
+<table>
+  <tr>
+    <td><img src="docs/images/onboarding-3.png" alt="Step 3: connect a model"></td>
+    <td><img src="docs/images/onboarding-4.png" alt="Step 4: security"></td>
+  </tr>
+  <tr>
+    <td align="center">3. Connect a model</td>
+    <td align="center">4. Security</td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/images/onboarding-5.png" width="640" alt="Step 5: try it"></p>
+
+The menu bar icon opens **설정…** (Settings) and **처음 안내…** (Setup) at any time. Until the permission and a key are in place, the icon's cursor looks faint and the menu says "준비 안 됨" (not ready).
+
+To start Ttobak when you log in, switch on **로그인 시 열기** (Open at login) in Settings. It is off by default.
+
+> The app is built with an ad-hoc signature (no developer certificate). **After each rebuild, switch on Accessibility again** (remove 또박 from the list and add it back). With a certificate, build with `TTOBAK_SIGN_IDENTITY="certificate name" ./scripts/build-app.sh`.
+
+### Connect a model
+
+#### OpenAI API key (default)
+
+1. Create a key at https://platform.openai.com/api-keys (**Create new secret key**).
+2. Add a payment method or credits at https://platform.openai.com/settings/organization/billing. The API is billed separately from a ChatGPT subscription.
+3. Paste it into setup step 3 (or **Settings**) and click **키 확인**. It sends one very short request.
+
+The default model is `gpt-6-luna`, the current model OpenAI's documentation recommends for cost-sensitive work and one of its cheapest ($0.10 input / $0.50 output per million tokens). Under **모델 → 바꾸기…** (Model → Change…) you can pick from the recommended list or enter a model id.
+
+#### OpenRouter
+
+- **Sign in**: **OpenRouter로 로그인** opens the browser. After you sign in and approve, the key is saved to the Keychain (OAuth PKCE, returning to a temporary `localhost` address on your Mac).
+- **Paste a key**: or paste a key made at https://openrouter.ai/settings/keys.
+- The default model is `openai/gpt-6-luna`. **모델 → 바꾸기…** lets you search OpenRouter's full model list (fetched from its public list), filter to free models and compare prices. Models that are not free need credits on your OpenRouter account.
+- Free (`:free`) models are marked **may log or train** in the list, with a one-time notice when you first pick one. Please read [Security](#security).
+
+<table>
+  <tr>
+    <td valign="top"><img src="docs/images/settings.png" width="380" alt="Settings: hotkey, model connection, notice before sending"></td>
+    <td valign="top"><img src="docs/images/picker.png" width="300" alt="Model picker: search, free only, prices"></td>
+  </tr>
+  <tr>
+    <td align="center">Settings</td>
+    <td align="center">Model picker (OpenRouter list searched for “gem”)</td>
+  </tr>
+</table>
+
+#### Change the hotkey
+
+In setup step 1 or **Settings → 교정 단축키**, click **단축키 바꾸기** and press the new combination (Esc cancels).
+
+- It must include at least one of ⌘, ⌥ or ⌃.
+- If macOS already uses it (⌘Space Spotlight, ⌃Space input source, ⌘C/⌘V, screenshots and so on), Ttobak says so and lets you pick again or use it anyway.
+- If macOS refuses to register it, the previous hotkey stays and Ttobak tells you.
+- The default ⌃⌥K avoids the input-source switch (⌃Space, ⌃⌥Space) and Spotlight (⌘Space).
+
+### Security
+
+#### What goes where, and when
+
+- **Only when you press the hotkey** does Ttobak read that field's text (or the selected part). Your normal typing is never read or sent.
+- The text goes **straight from your Mac to the provider you chose** (OpenAI or OpenRouter), with only the correction instruction and the model name. There is no Ttobak server in between, and the maker cannot see your key or your text.
+- API keys are stored only in the macOS **Keychain** (service `ttobak`).
+
+#### Accessibility permission
+
+Ttobak needs the Accessibility permission to read the text field you are typing in and to put the corrected text back. It reads the focused field only when you press the hotkey, and writes the corrected text only when you press Tab. It never reads password fields. You can turn the permission off at any time in System Settings → Privacy & Security → Accessibility.
+
+Details (the paste fallback and clipboard restore, the `AXManualAccessibility` flag for Electron apps, and the source file to read): [docs/security.md](docs/security.md).
+
+#### What the providers do with your text
+
+Based on each provider's published policy (checked December 2026). Policies change, so check the originals for anything important.
+
+- **OpenAI**: text sent through the API is not used for training by default and is kept for up to 30 days for abuse monitoring. ([Your data](https://developers.openai.com/api/docs/guides/your-data))
+- **OpenRouter**: logging and training depend on the provider behind each model. **Free (`:free`) models may log your text or use it for training.** You can block providers that train at [openrouter.ai/settings/privacy](https://openrouter.ai/settings/privacy) (paid and free have separate settings). ([Privacy and logging](https://openrouter.ai/docs/features/privacy-and-logging))
+
+#### Don't use it for
+
+> **Passwords, personal data (ID numbers, contacts, addresses, health information) or company secrets**, unless you trust the chosen provider with that text. **Especially not with free (`:free`) models.** The moment you press the hotkey, the text leaves your Mac.
+
+### Per-app behaviour
+
+Ttobak first sets the field's value through Accessibility. If the app refuses or the change does not take, it pastes instead ([details](docs/security.md)).
+
+Per-app results are **in progress**: none have been checked one by one yet, so don't assume it works in a particular app.
+
+<!-- APP-TABLE: app · read · how it was put in · notes -->
+
+#### Known issues
+
+- In Ttobak's own fields (key, model id, search), **⌘Z (undo) is not confirmed yet.** ⌘V, ⌘A and right-click → Paste work.
+
+### Roadmap
+
+For work use, text must go where your company allows. Planned, in this order (not available yet):
+
+1. **Custom endpoint**: an OpenAI-compatible API address plus key, for a company gateway or a local model.
+2. **Google Vertex AI**
+3. **AWS Bedrock**
+
+### Development
+
+```sh
+swift test                          # diff, output cleanup, model requests (fake responses), hotkeys
+./scripts/build-app.sh              # test → release build → build/또박.app (version in VERSION)
+./scripts/build-app.sh --install    # … and install to /Applications and open it
+./scripts/build-app.sh --clean      # also clear the build cache
+TTOBAK_GALLERY=build/shots .build/debug/Ttobak   # render every screen to PNG
+```
+
+- `Sources/TtobakCore`: diff, prompts, OpenAI/OpenRouter calls, model list, hotkey labels and clash checks (no UI, tested)
+- `Sources/Ttobak`: the menu bar app: hotkey (Carbon), reading and writing fields (AX), the panel, setup, settings, Keychain, OpenRouter sign-in
+- Look: colours, fonts and panel sizes in `Theme.swift`; window backgrounds, cards and text roles in `Surfaces.swift`
+- `docs/live-test.md`: what to check in the real app after a build
+
+---
+
+## 한국어
+
+> **상태:** 만든 사람이 자기 맥(macOS 26.6.2)에 설치해 쓰고 있습니다. 앱을 하나씩 정해 확인하지는 않았으므로 [앱별 동작](#앱별-동작)은 아직 **준비 중**입니다.
+
+ChatGPT 창에 글을 붙여 넣고 "맞춤법 봐줘"라고 할 필요가 없습니다. 쓰던 자리에서 단축키를 누르면 입력창 바로 아래에 고친 글이 뜨고, Tab 한 번이면 들어갑니다.
+
+<p align="center">
+  <img src="docs/images/demo.gif" width="480" alt="글을 틀리게 쓰고 단축키를 누르면 교정본, 한 번 더 누르면 AI 정제본, Tab으로 입력창에 들어가는 모습">
+</p>
+
+화면 그림은 [위 영어 부분](#english)에 모두 있습니다.
+
+### 쓰는 법
+
+**1. 글을 쓰다가 ⌃⌥K**: 지금 입력창의 글(선택한 부분이 있으면 그 부분만)을 읽어 바로 아래에 **맞춤법** 교정본을 띄웁니다. 바뀐 곳은 쪽빛으로 표시됩니다.
 
 - 쪽빛 글자에 옅은 바탕: 새로 들어간(바뀐) 글자
 - 옅은 바탕에 밑줄: 새로 띄어 쓴 자리
 - 가는 세로 막대: 붙여 쓴 자리
 - 작고 옅은 취소선: 바꿀 글자 없이 지운 글자
 
-**2. ⌃⌥K 한 번 더** — 같은 자리에 **AI 정제**본이 뜹니다. 뜻, 언어, 말투(반말/존댓말), 길이는 그대로 두고 더 매끄럽게 다듬은 글입니다. 또 누르면 교정본으로 돌아갑니다. 두 결과를 모두 기억하므로 다시 요청하지 않습니다.
+**2. ⌃⌥K 한 번 더**: 같은 자리에 **AI 정제**본이 뜹니다. 뜻, 언어, 말투(반말/존댓말), 길이는 그대로 두고 더 매끄럽게 다듬은 글입니다. 또 누르면 교정본으로 돌아갑니다. 두 결과를 모두 기억하므로 다시 요청하지 않습니다.
 
-<p align="center"><img src="docs/images/panel-3-refine.png" width="504" alt="AI 정제본 패널"></p>
+**3. Tab으로 넣기, Esc로 닫기**: 지금 보이는 쪽이 입력창에 들어갑니다. Tab과 Esc는 패널이 떠 있을 때만 가로챕니다.
 
-**3. Tab으로 넣기, Esc로 닫기** — 지금 보이는 쪽이 입력창에 들어갑니다. Tab과 Esc는 패널이 떠 있을 때만 가로채고, 평소에는 그대로 동작합니다.
+고칠 곳이 없으면 그렇게 알려 줍니다.
 
-고칠 곳이 없으면 이렇게 알려 줍니다.
-
-<p align="center"><img src="docs/images/panel-4-clean.png" width="504" alt="고칠 곳이 없어요"></p>
-
-## 설치
+### 설치
 
 필요한 것: macOS 14 이상, Xcode(또는 Command Line Tools)의 Swift 6.
 
 ```sh
 git clone https://github.com/Taylor0819/ttobak.git
 cd ttobak
-./scripts/build-app.sh          # 테스트 → 빌드 → build/또박.app
-cp -R build/또박.app /Applications/
-open /Applications/또박.app
+./scripts/build-app.sh --install   # 테스트 → 빌드 → /Applications/또박.app에 설치하고 실행
 ```
+
+앱은 **/Applications**(응용 프로그램)에 있어야 Spotlight와 Launchpad에서 찾을 수 있습니다. `--install`이 그곳으로 옮겨 줍니다. 빼면 `build/`에만 있습니다.
 
 처음 실행하면 안내 창이 열립니다. 다섯 단계입니다.
 
@@ -57,141 +231,92 @@ open /Applications/또박.app
 4. **보안**: 무엇이 어디로 가는지 한 번 더 보여 줍니다.
 5. **써 보기**: 틀린 글이 들어 있는 칸에서 직접 눌러 봅니다.
 
-<p align="center"><img src="docs/images/onboarding-1.png" width="640" alt="처음 안내 1단계: 움직이는 예시 안에 실제 패널이 뜨고, 왼쪽 줄이 지금 장면을 따라 켜짐"></p>
-
-<table>
-  <tr>
-    <td><img src="docs/images/onboarding-3.png" alt="3단계 모델 연결: OpenAI·OpenRouter 선택, 키, 모델, 키 확인"></td>
-    <td><img src="docs/images/onboarding-4.png" alt="4단계 보안: 이 맥에서 고른 제공사로만, 단축키를 누를 때 그 글만. 중간 서버 없음"></td>
-  </tr>
-  <tr>
-    <td align="center">3. 모델 연결</td>
-    <td align="center">4. 보안</td>
-  </tr>
-</table>
-
-<p align="center"><img src="docs/images/onboarding-5.png" width="640" alt="5단계 써 보기: 틀린 글이 든 칸에서 직접 단축키를 눌러 보고, 교정·AI 정제·넣기에 하나씩 체크가 켜짐"></p>
-
-<sub>화면 그림은 앱이 화면 밖에 그린 미리보기입니다. 실제 창의 유리(macOS 26의 Liquid Glass)는 뒤 배경이 비쳐 조금 다르게 보입니다. macOS 14·15에서는 반투명 재질, ‘투명도 줄이기’를 켜면 불투명 흰 카드로 그립니다.</sub>
-
 메뉴바의 또박 아이콘에서 **설정…**과 **처음 안내…**를 언제든 다시 열 수 있습니다. 권한이나 키가 아직 없으면 아이콘의 커서가 흐리게 보이고, 메뉴 맨 위에 "준비 안 됨"이라고 나옵니다.
 
-> 개발자 인증서 없이 애드혹 서명으로 빌드합니다. **다시 빌드하면 서명이 바뀌어 손쉬운 사용을 한 번 더 켜야** 합니다(목록에서 또박을 지우고 다시 추가). 인증서가 있으면 `TTOBAK_SIGN_IDENTITY="인증서 이름" ./scripts/build-app.sh`로 빌드하세요.
+로그인할 때 저절로 켜려면 설정에서 **로그인 시 열기**를 켜세요. 처음에는 꺼져 있습니다.
 
-로그인할 때 자동으로 켜려면 시스템 설정 → 일반 → 로그인 항목에 또박을 추가하세요.
+> 개발자 인증서 없이 애드혹 서명으로 빌드합니다. **다시 빌드할 때마다 손쉬운 사용을 한 번 더 켜야** 합니다(목록에서 또박을 지우고 다시 추가). 인증서가 있으면 `TTOBAK_SIGN_IDENTITY="인증서 이름" ./scripts/build-app.sh`로 빌드하세요.
 
-## 모델 연결
+### 모델 연결
 
-### OpenAI API 키 (기본)
+#### OpenAI API 키 (기본)
 
 1. https://platform.openai.com/api-keys 에서 **Create new secret key**로 키를 만듭니다.
 2. https://platform.openai.com/settings/organization/billing 에서 결제 수단이나 크레딧을 등록합니다. API는 ChatGPT 구독과 따로 청구됩니다.
-3. 또박의 처음 안내 3단계(또는 **설정**)에 붙여 넣고 **키 확인**을 누릅니다. 아주 짧은 글 하나로 실제 요청을 보내 봅니다.
+3. 처음 안내 3단계(또는 **설정**)에 붙여 넣고 **키 확인**을 누릅니다. 아주 짧은 요청 하나를 보내 봅니다.
 
 기본 모델은 `gpt-6-luna`입니다. OpenAI 문서가 비용에 민감한 작업에 권하는 현재 모델로, 가장 싼 축(입력 100만 토큰당 $0.10, 출력 $0.50)입니다. **모델 → 바꾸기…**에서 추천 목록 중에 고르거나 모델 id를 직접 넣을 수 있습니다.
 
-### OpenRouter
+#### OpenRouter
 
-- **로그인**: **OpenRouter로 로그인**을 누르면 브라우저가 열립니다. 로그인·승인하면 키가 자동으로 키체인에 저장됩니다(OAuth PKCE. 이 맥의 `localhost` 임시 주소로 돌아옵니다).
+- **로그인**: **OpenRouter로 로그인**을 누르면 브라우저가 열립니다. 로그인·승인하면 키가 키체인에 저장됩니다(OAuth PKCE, 이 맥의 `localhost` 임시 주소로 돌아옵니다).
 - **키 직접 입력**: https://openrouter.ai/settings/keys 에서 만든 키를 붙여 넣어도 됩니다.
-- 기본 모델은 `openai/gpt-6-luna`입니다. **모델 → 바꾸기…**에서 OpenRouter의 전체 모델 목록(공개 목록을 그때 받아 옴)을 검색하고, **무료만** 걸러 보고, 가격을 비교해 고를 수 있습니다. 무료 모델이 아니면 OpenRouter 계정에 크레딧이 있어야 합니다.
+- 기본 모델은 `openai/gpt-6-luna`입니다. **모델 → 바꾸기…**에서 OpenRouter의 전체 모델 목록(공개 목록을 그때 받아 옴)을 검색하고, **무료만** 걸러 보고, 가격을 비교해 고를 수 있습니다. 무료가 아닌 모델은 OpenRouter 계정에 크레딧이 있어야 합니다.
 - 무료(`:free`) 모델에는 목록에서 **기록·학습 가능** 표시가 붙고, 처음 고를 때 한 번 안내가 뜹니다. 아래 [보안](#보안)을 꼭 읽어 주세요.
 
-<table>
-  <tr>
-    <td valign="top"><img src="docs/images/settings.png" width="380" alt="설정 창: 교정 단축키, 모델 연결(공급자, 키, 모델), 보내기 전 안내"></td>
-    <td valign="top"><img src="docs/images/picker.png" width="300" alt="모델 고르기: 검색, 무료만, 추천과 검색 결과, 입력·출력 가격"></td>
-  </tr>
-  <tr>
-    <td align="center">설정</td>
-    <td align="center">모델 → 바꾸기… (OpenRouter 목록을 “gem”으로 검색)</td>
-  </tr>
-</table>
-
-### 단축키 바꾸기
+#### 단축키 바꾸기
 
 처음 안내 1단계나 **설정 → 교정 단축키**에서 **단축키 바꾸기**를 누르고 새 조합을 누릅니다(Esc는 취소).
 
 - ⌘·⌥·⌃ 중 하나 이상이 들어가야 합니다.
-- macOS가 이미 쓰는 조합(⌘Space Spotlight, ⌃Space 한/영 전환, ⌘C·⌘V, 화면 캡처 등)을 누르면 알려 주고, **다시 고르기**와 **그래도 쓰기** 중에 고르게 합니다.
+- macOS가 이미 쓰는 조합(⌘Space Spotlight, ⌃Space 한/영 전환, ⌘C·⌘V, 화면 캡처 등)이면 알려 주고, **다시 고르기**와 **그래도 쓰기** 중에 고르게 합니다.
 - macOS가 등록을 거부하면 원래 단축키로 돌아가고 그렇다고 알려 줍니다.
 - 기본값 ⌃⌥K는 한/영 전환(⌃Space, ⌃⌥Space)과 Spotlight(⌘Space)를 피해서 골랐습니다.
 
-## 보안
+### 보안
 
-### 무엇이, 언제, 어디로 가나요
+#### 무엇이, 언제, 어디로 가나요
 
-- **단축키를 누를 때만**, 그 입력창의 글(선택한 부분이 있으면 그 부분만)을 읽습니다. 평소 타이핑은 읽지도 보내지도 않습니다.
-- 읽은 글은 이 맥에서 **고른 곳(OpenAI 또는 OpenRouter)으로 바로** 갑니다. 함께 가는 것은 고치라는 지시문과 고른 모델 이름뿐입니다. OpenRouter에는 앱 이름(`Ttobak`)과 이 저장소 주소가 머리글로 함께 갑니다(OpenRouter가 앱을 구분하는 용도).
-- **또박 서버는 없습니다.** 중간에 거치는 곳이 없고, 앱을 만든 사람은 키도 글도 볼 수 없습니다.
-- 처음 안내의 **키 확인**은 "확인"이라는 두 글자를 보냅니다.
+- **단축키를 누를 때만** 그 입력창의 글(선택한 부분이 있으면 그 부분만)을 읽습니다. 평소 타이핑은 읽지도 보내지도 않습니다.
+- 읽은 글은 고치라는 지시문, 모델 이름과 함께 **이 맥에서 고른 곳(OpenAI 또는 OpenRouter)으로 바로** 갑니다. 중간에 또박 서버는 없고, 만든 사람은 키도 글도 볼 수 없습니다.
+- API 키는 이 맥의 **키체인**(서비스 이름 `ttobak`)에만 저장됩니다.
 
-### 키는 어디에 있나요
+#### 손쉬운 사용 권한
 
-- API 키는 이 맥의 **키체인**(서비스 이름 `ttobak`)에만 저장됩니다. 저장소에도, 설정 파일에도 없습니다.
+또박은 지금 쓰는 입력창의 글을 읽고 고친 글을 다시 넣으려고 손쉬운 사용 권한이 필요합니다. 포커스된 입력창은 단축키를 누를 때만 읽고, 고친 글은 Tab을 누를 때만 넣습니다. 비밀번호 칸은 읽지 않습니다. 권한은 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 언제든 끌 수 있습니다.
 
-### 읽지 않는 것
+자세한 내용(붙여넣기로 대신할 때와 클립보드 되돌리기, Electron 앱을 위한 `AXManualAccessibility`, 직접 읽어 볼 소스 파일): [docs/security.md](docs/security.md#한국어).
 
-- **비밀번호 칸**은 읽지 않습니다.
-- **보안 입력**이 켜진 동안(비밀번호를 입력하는 중, 터미널의 "보안 키보드 입력" 등)에는 어느 칸도 읽지 않습니다.
-
-### ‘손쉬운 사용’ 권한으로 할 수 있는 일 (솔직하게)
-
-macOS의 손쉬운 사용 권한은 넓은 권한입니다. 이 권한을 받은 앱은 다른 앱의 화면 요소(버튼, 글상자의 글 등)를 읽고, 키 입력을 보내 다른 앱을 조작할 **수 있습니다.** 또박이 이 권한으로 실제로 하는 일은 다음뿐입니다.
-
-1. 단축키를 눌렀을 때, 지금 포커스된 입력창의 글·선택 영역·화면 위치를 읽습니다(패널을 바로 아래에 띄우려고).
-2. Tab을 눌렀을 때, 그 입력창의 글을 고친 글로 바꿉니다.
-3. 앱이 2를 거부하면 **붙여넣기**로 대신합니다. 고친 글을 잠깐 클립보드에 넣고, 전체 선택(⌘A, 선택한 부분이 있었으면 그 부분)과 붙여넣기(⌘V) 키를 보낸 뒤, 0.8초 뒤에 원래 클립보드 내용을 되돌려 놓습니다. 그사이 직접 무언가를 복사했다면 건드리지 않습니다.
-4. 단축키를 누를 때 맨 앞 앱에 "접근성 정보를 켜 달라"는 표시(`AXManualAccessibility`)를 보냅니다. Slack 같은 Electron 앱은 이 표시가 있어야 입력창 정보를 내보내고, 다른 앱은 무시합니다.
-
-그 밖의 화면은 읽지 않고, 읽은 글을 저장하지도 않습니다. 코드가 모두 공개돼 있으니 `Sources/Ttobak/AXField.swift`에서 직접 확인할 수 있습니다. 권한은 시스템 설정에서 언제든 끌 수 있습니다.
-
-### 제공사는 받은 글을 어떻게 다루나요
+#### 제공사는 받은 글을 어떻게 다루나요
 
 각 제공사의 공개 정책 기준입니다(2026년 12월 확인). 바뀔 수 있으니 중요한 글이라면 원문을 직접 확인하세요.
 
 - **OpenAI**: API로 보낸 글은 기본적으로 모델 학습에 쓰이지 않습니다. 남용 감시를 위해 최대 30일 보관됩니다. ([Your data](https://developers.openai.com/api/docs/guides/your-data))
 - **OpenRouter**: 모델 뒤에 있는 실제 제공사마다 기록·학습 정책이 다릅니다. **무료(`:free`) 모델은 보낸 글을 기록하거나 학습에 쓸 수 있습니다.** [openrouter.ai/settings/privacy](https://openrouter.ai/settings/privacy)에서 학습하는 제공사로 보내지 않도록 막을 수 있습니다(유료·무료 설정이 따로 있습니다). ([Privacy and logging](https://openrouter.ai/docs/features/privacy-and-logging))
 
-### 이런 글에는 쓰지 마세요
+#### 이런 글에는 쓰지 마세요
 
 > **비밀번호, 개인정보(주민등록번호·연락처·주소·건강 정보 등), 회사 기밀이 담긴 글**에는 또박을 쓰지 마세요. 고른 제공사를 그 글을 맡길 만큼 믿을 수 있을 때만 예외입니다. **무료(`:free`) 모델로는 특히 보내지 마세요.** 단축키를 누르는 순간 그 글은 이 맥을 떠납니다.
 
-회사 업무에 쓰려면 회사가 허락한 곳으로 보내야 합니다. 아래 로드맵이 그 길입니다.
+### 앱별 동작
 
-## 앱별 동작
+고친 글은 먼저 손쉬운 사용으로 입력창 값을 직접 바꿉니다. 앱이 거부하거나 반영되지 않으면 붙여넣기로 바꿉니다([자세히](docs/security.md#한국어)).
 
-고친 글은 먼저 **손쉬운 사용(AX)**으로 입력창 값을 직접 바꿉니다. 앱이 거부하거나 반영되지 않으면 **붙여넣기**로 바꿉니다(위 보안 항목의 3).
+앱별 확인 결과는 **준비 중**입니다. 아직 앱을 하나씩 확인하지 않았으니, 특정 앱에서 된다고 가정하지 마세요.
 
-<!-- APP-TABLE: 최종 빌드에서 확인한 앱별 결과 (앱 · 읽기 · 넣기 방법 · 메모) -->
-
-### 알려진 문제
+#### 알려진 문제
 
 - 또박의 입력칸(키, 모델 id, 검색)에서 **⌘Z(실행 취소)가 되는지는 아직 확인하지 못했습니다.** ⌘V·⌘A와 오른쪽 클릭 → 붙여넣기는 됩니다.
 
-앱별 확인 결과는 **준비 중**입니다. 아직 어느 앱에서도 최종 빌드로 확인하지 않았으니, 특정 앱에서 된다고 가정하지 마세요.
-
-## 로드맵
+### 로드맵
 
 회사 업무에 쓰려면 회사가 허락한 곳으로 보내야 합니다. 다음 순서로 넣을 예정입니다(아직 없음).
 
-1. **사용자 지정 주소**: OpenAI 호환 API 주소 + 키. 회사 게이트웨이나 로컬 모델(예: 이 맥에서 도는 서버)도 여기에 해당합니다.
+1. **사용자 지정 주소**: OpenAI 호환 API 주소 + 키. 회사 게이트웨이나 로컬 모델도 여기에 해당합니다.
 2. **Google Vertex AI**
 3. **AWS Bedrock**
 
-## 개발
+### 개발
 
 ```sh
-swift test                         # 차이 계산·출력 정리·모델 요청(가짜 응답)·단축키 단위 테스트
-./scripts/build-app.sh             # 테스트 → 릴리스 빌드 → build/또박.app (버전은 VERSION 파일)
-./scripts/build-app.sh --clean     # 빌드 캐시까지 지우고 처음부터
-TTOBAK_GALLERY=build/shots .build/debug/Ttobak   # 모든 화면을 PNG로 (권한·키체인·단축키 건드리지 않음)
+swift test                          # 차이 계산·출력 정리·모델 요청(가짜 응답)·단축키
+./scripts/build-app.sh              # 테스트 → 릴리스 빌드 → build/또박.app (버전은 VERSION 파일)
+./scripts/build-app.sh --install    # … 그리고 /Applications에 설치해 실행
+./scripts/build-app.sh --clean      # 빌드 캐시까지 지우고 처음부터
+TTOBAK_GALLERY=build/shots .build/debug/Ttobak   # 모든 화면을 PNG로
 ```
 
 - `Sources/TtobakCore`: 차이 계산, 프롬프트, OpenAI·OpenRouter 호출, 모델 목록, 단축키 표기·겹침 확인 (UI 없음, 테스트 대상)
-- `Sources/Ttobak`: 메뉴바 앱. 단축키(Carbon), 입력창 읽기·쓰기(AX), 패널(`Panel.swift`), 처음 안내(`Onboarding.swift`), 설정, 키체인, OpenRouter 로그인
+- `Sources/Ttobak`: 메뉴바 앱. 단축키(Carbon), 입력창 읽기·쓰기(AX), 패널, 처음 안내, 설정, 키체인, OpenRouter 로그인
 - 겉모양: 색·글꼴·패널 치수는 `Theme.swift`, 창 바탕·카드·글자 역할은 `Surfaces.swift`
-- `Resources/`: 앱 아이콘, 메뉴바 아이콘(준비됨/준비 안 됨), 글자 로고
 - `docs/live-test.md`: 빌드 뒤 실제 앱에서 확인하는 목록
-
-테스트용 환경 변수(`TTOBAK_DEBUG=1`, `TTOBAK_OPENAI_BASE`, `TTOBAK_TEST_KEY`)는 가짜 서버로 자동 테스트할 때만 씁니다. 평소 실행에는 아무 영향이 없습니다.

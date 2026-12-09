@@ -1,0 +1,49 @@
+# Security details · 보안 자세히
+
+**English** · [한국어](#한국어)
+
+## English
+
+### What the Accessibility permission allows, and what Ttobak does with it
+
+macOS's Accessibility permission is broad: an app that has it *can* read other apps' on-screen elements (buttons, the text in text fields) and send key presses to control them. Ttobak uses it only for the following:
+
+1. **When you press the hotkey**, it reads the focused text field: its text, the selection, and its position on screen (so the panel can appear right below it).
+2. **When you press Tab**, it replaces that field's text with the corrected text.
+3. **If the app refuses step 2**, Ttobak pastes instead: it puts the corrected text on the clipboard for a moment, sends Select All (⌘A, or keeps your selection if you had one) and Paste (⌘V), and 0.8 seconds later puts your previous clipboard back. If you copied something yourself in between, it leaves the clipboard alone.
+4. **When you press the hotkey**, it also sets the `AXManualAccessibility` flag on the frontmost app. Electron apps such as Slack only expose their text fields when this flag is set; other apps ignore it.
+
+It does not read anything else on screen and does not store the text it reads. It never reads password fields, and while secure input is on (typing a password, Terminal's "Secure Keyboard Entry", and so on) it reads no field at all.
+
+All of this is in [`Sources/Ttobak/AXField.swift`](../Sources/Ttobak/AXField.swift). You can turn the permission off at any time in System Settings → Privacy & Security → Accessibility.
+
+### What is sent, and where
+
+- Only the text being corrected, the instruction to correct it and the chosen model name go **directly from your Mac** to the provider you chose (OpenAI or OpenRouter). OpenRouter also receives the app name (`Ttobak`) and this repository's address as headers, which OpenRouter uses to identify the app.
+- There is no Ttobak server in between. The person who made Ttobak cannot see your key or your text.
+- **키 확인 (Check key)** in the setup sends the two-character word "확인".
+- API keys are stored only in the macOS **Keychain** (service `ttobak`), never in the repository or a settings file.
+
+---
+
+## 한국어
+
+### ‘손쉬운 사용’ 권한으로 할 수 있는 일과 또박이 실제로 하는 일
+
+macOS의 손쉬운 사용 권한은 넓은 권한입니다. 이 권한을 받은 앱은 다른 앱의 화면 요소(버튼, 입력창의 글 등)를 읽고, 키 입력을 보내 다른 앱을 조작할 *수* 있습니다. 또박은 이 권한으로 다음만 합니다.
+
+1. **단축키를 누르면** 지금 포커스된 입력창의 글, 선택 영역, 화면 위치를 읽습니다(패널을 바로 아래에 띄우려고).
+2. **Tab을 누르면** 그 입력창의 글을 고친 글로 바꿉니다.
+3. **앱이 2를 거부하면** 붙여넣기로 대신합니다. 고친 글을 잠깐 클립보드에 넣고 전체 선택(⌘A, 선택한 부분이 있었으면 그대로)과 붙여넣기(⌘V)를 보낸 뒤, 0.8초 뒤에 원래 클립보드를 되돌립니다. 그사이 직접 무언가를 복사했다면 건드리지 않습니다.
+4. **단축키를 누르면** 맨 앞 앱에 `AXManualAccessibility` 표시도 켭니다. Slack 같은 Electron 앱은 이 표시가 있어야 입력창 정보를 내보내고, 다른 앱은 무시합니다.
+
+그 밖의 화면은 읽지 않고, 읽은 글을 저장하지 않습니다. 비밀번호 칸은 읽지 않으며, 보안 입력이 켜진 동안(비밀번호 입력 중, 터미널의 "보안 키보드 입력" 등)에는 어느 칸도 읽지 않습니다.
+
+모두 [`Sources/Ttobak/AXField.swift`](../Sources/Ttobak/AXField.swift)에 있습니다. 권한은 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 언제든 끌 수 있습니다.
+
+### 무엇이, 어디로 가나요
+
+- 고칠 글, 고치라는 지시문, 고른 모델 이름만 **이 맥에서 고른 곳(OpenAI 또는 OpenRouter)으로 바로** 갑니다. OpenRouter에는 앱 이름(`Ttobak`)과 이 저장소 주소가 머리글로 함께 갑니다(OpenRouter가 앱을 구분하는 용도).
+- 중간에 또박 서버는 없습니다. 또박을 만든 사람은 키도 글도 볼 수 없습니다.
+- 처음 안내의 **키 확인**은 "확인" 두 글자를 보냅니다.
+- API 키는 이 맥의 **키체인**(서비스 이름 `ttobak`)에만 저장됩니다. 저장소나 설정 파일에는 없습니다.
