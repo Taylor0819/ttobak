@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let connectionItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        MainMenu.install()      // 입력칸의 ⌘V·⌘C·⌘X·⌘A·⌘Z
         // 예전 이름에서 설정·키 옮기기 (자동 테스트 실행에서는 실제 키체인을 건드리지 않습니다)
         if ProcessInfo.processInfo.environment["TTOBAK_DEBUG"] != "1" { OldName.migrate() }
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
