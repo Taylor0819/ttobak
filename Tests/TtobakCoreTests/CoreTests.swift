@@ -323,13 +323,13 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertTrue(due(60 * 60))          // 방금 나온 수정이 하루 늦게 닿지 않게
     }
 
-    func testChecksEverySixHoursWhileRunning() {
+    func testChecksOnceADayWhileRunning() {
         let now = Date(timeIntervalSince1970: 2_000_000_000)
         func due(_ ago: TimeInterval) -> Bool { UpdateCheck.isDue(last: now.addingTimeInterval(-ago), now: now, atLaunch: false) }
         XCTAssertTrue(UpdateCheck.isDue(last: nil, now: now, atLaunch: false))
         XCTAssertFalse(due(10 * 60))
-        XCTAssertFalse(due(6 * 60 * 60 - 1))
-        XCTAssertTrue(due(6 * 60 * 60))
+        XCTAssertFalse(due(24 * 60 * 60 - 1))
+        XCTAssertTrue(due(24 * 60 * 60))
     }
 
     /// 맥의 시계를 뒤로 돌려 마지막 확인이 미래가 되어도 영영 멈추지 않습니다.

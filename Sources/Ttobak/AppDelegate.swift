@@ -75,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         announceUpdate()
     }
 
-    /// 켤 때 확인하고, 그 뒤로는 6시간마다. 새 버전을 알고 있으면 켤 때 안내 창을 띄웁니다.
+    /// 켤 때 확인하고, 그 뒤로는 하루에 한 번. 새 버전을 알고 있으면 켤 때 안내 창을 띄웁니다.
     private func startUpdateChecks() {
         updateWatch = Updates.shared.$available.receive(on: DispatchQueue.main).sink { [weak self] v in
             self?.refreshStatusIcon()
@@ -85,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 자동 테스트 실행에서는 밖으로 요청을 보내지 않습니다 (지난번에 찾은 버전 안내만).
         guard ProcessInfo.processInfo.environment["TTOBAK_DEBUG"] != "1" else { announceUpdate(); return }
         Updates.shared.checkIfDue(atLaunch: true) { [weak self] in self?.announceUpdate() }
-        // 30분마다 때가 됐는지만 봅니다. 실제 요청은 마지막 확인에서 6시간이 지나야 나갑니다.
+        // 30분마다 때가 됐는지만 봅니다. 실제 요청은 마지막 확인에서 하루가 지나야 나갑니다.
         Timer.scheduledTimer(withTimeInterval: 30 * 60, repeats: true) { _ in Updates.shared.checkIfDue(atLaunch: false) }
     }
 

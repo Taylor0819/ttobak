@@ -8,7 +8,7 @@ public enum UpdateCheck {
     /// 켤 때는 매번 확인하되, 방금(10분 안에) 확인했으면 건너뜁니다.
     public static let launchGap: TimeInterval = 10 * 60
     /// 켜져 있는 동안의 확인 간격.
-    public static let runningInterval: TimeInterval = 6 * 60 * 60
+    public static let runningInterval: TimeInterval = 24 * 60 * 60
 
     public struct BadReply: Error {}
 

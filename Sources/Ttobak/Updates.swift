@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import TtobakCore
 
-/// 새 버전이 있는지 켤 때와 하루 몇 번 GitHub에 확인합니다. 알려 주기만 하고, 저절로 받지 않습니다.
+/// 새 버전이 있는지 켤 때와 하루 한 번 GitHub에 확인합니다. 알려 주기만 하고, 저절로 받지 않습니다.
 final class Updates: ObservableObject {
     static let shared = Updates()
     static let permissionNote = "업데이트한 뒤에는 손쉬운 사용 권한을 다시 켜야 해요."
@@ -115,7 +115,7 @@ struct UpdateCard: View {
             Text("새 버전 확인").font(.system(size: 13)).foregroundStyle(Theme.ink2C)
         }
         .toggleStyle(.switch).controlSize(.mini)
-        .help("앱을 켤 때와 하루 몇 번 GitHub에 새 버전이 있는지 물어봐요. 글과 키는 보내지 않아요.")
+        .help("앱을 켤 때와 하루 한 번 GitHub에 새 버전이 있는지 물어봐요. 글과 키는 보내지 않아요.")
     }
 
     private var result: String {
