@@ -54,7 +54,12 @@
   .btn.primary { background:#fff; color:var(--night); box-shadow:0 14px 40px rgba(5,10,40,.38); }
   .btn.ghost { border:1px solid rgba(255,255,255,.34); background:rgba(255,255,255,.09); }
   .btn svg { width:17px; height:17px; fill:currentColor; }
-  .hero .small { font-size:14px; opacity:.72; margin-top:15px; }
+  .hero .small { font-size:14px; opacity:.72; margin-top:10px; }
+  /* 받은 횟수: 숫자를 키캡에 담는다. 숫자를 못 받으면 자리만 비워 둔다. */
+  .count { visibility:hidden; margin-top:20px; font-size:15px; font-weight:600; }
+  .count.on { visibility:visible; }
+  .count b { display:inline-block; min-width:2.5em; margin:0 3px 0 7px; padding:0 9px; border-radius:9px; text-align:center;
+             background:#fff; color:var(--night); border-bottom:3px solid #c5c9e4; font-weight:800; font-variant-numeric:tabular-nums; }
   .stage { margin:56px auto 0; width:min(900px, calc(100% - 32px)); padding:10px; border-radius:30px;
            background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.45);
            box-shadow:0 40px 90px -20px rgba(18,24,74,.55); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
@@ -167,6 +172,7 @@
         Mac용 무료 다운로드</a>
       <a class="btn ghost" href="https://github.com/Taylor0819/ttobak">코드 보기</a>
     </div>
+    <div class="count">지금까지<b></b>번 받았어요</div>
     <div class="small">오픈소스, macOS 14 이상, 약 2MB</div>
   </div>
   <div class="stage">
@@ -285,6 +291,7 @@
     <h2>오늘부터 복붙은 그만</h2>
     <p>써 보고 아쉬운 점이 있으면 GitHub Issues에 남겨 주세요.</p>
     <div class="actions"><a class="btn primary" href="https://github.com/Taylor0819/ttobak/releases/latest/download/Ttobak.dmg">Mac용 무료 다운로드</a></div>
+    <div class="count">지금까지<b></b>번 받았어요</div>
   </div>
 </div>
 </main>
@@ -313,6 +320,41 @@
   $('tab').addEventListener('click', () => { $('field').textContent = versions[shown].text; clearResult('들어갔어요!'); });
   $('reset').addEventListener('click', () => { $('field').textContent = original; clearResult('아래의 ⌃⌥K를 눌러 보세요.'); });
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = $('demo'); v.removeAttribute('autoplay'); v.pause(); v.controls = true; }
+
+  // 받은 횟수: GitHub 공개 API의 모든 릴리스 파일 다운로드 수를 그대로 더한다.
+  async function downloadTotal() {
+    const key = 'downloads', keep = 5 * 60 * 1000;
+    try { const c = JSON.parse(sessionStorage.getItem(key)); if (c && Date.now() - c.at < keep) return c.n; } catch {}
+    let n = 0;
+    for (let page = 1; ; page++) {
+      const res = await fetch(`https://api.github.com/repos/Taylor0819/ttobak/releases?per_page=100&page=${page}`);
+      if (!res.ok) throw new Error(res.status);
+      const releases = await res.json();
+      for (const r of releases) for (const a of r.assets) n += a.download_count;
+      if (releases.length < 100) break;
+    }
+    try { sessionStorage.setItem(key, JSON.stringify({ n, at: Date.now() })); } catch {}
+    return n;
+  }
+  function countUp(el, n) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const start = performance.now();
+    requestAnimationFrame(function step(now) {
+      const t = Math.min(Math.max((now - start) / 900, 0), 1);
+      el.textContent = Math.max(1, Math.round(n * (1 - (1 - t) ** 3))).toLocaleString('ko-KR');
+      if (t < 1) requestAnimationFrame(step);
+    });
+  }
+  downloadTotal().then(n => {
+    if (!Number.isInteger(n) || n < 1) return;
+    const seen = new IntersectionObserver(entries => entries.forEach(e => {
+      if (e.isIntersecting) { seen.unobserve(e.target); countUp(e.target.querySelector('b'), n); }
+    }));
+    document.querySelectorAll('.count').forEach(el => {
+      el.querySelector('b').textContent = n.toLocaleString('ko-KR');
+      el.classList.add('on'); seen.observe(el);
+    });
+  }).catch(() => {});
 </script>
 </body>
 </html>
