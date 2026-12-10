@@ -534,8 +534,54 @@ enum Permission {
     static func request() {
         let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         _ = AXIsProcessTrustedWithOptions(opts)
+        openSettings()
+    }
+
+    static func openSettings() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
             NSWorkspace.shared.open(url)
+        }
+    }
+
+    private static let trustedBuildKey = "lastTrustedBuild"
+
+    private static var currentBuild: String {
+        let info = Bundle.main.infoDictionary
+        return "\(info?["CFBundleShortVersionString"] ?? "") (\(info?["CFBundleVersion"] ?? ""))"
+    }
+
+    /// 업데이트 뒤라서 목록의 또박이 예전 버전의 것인 상황.
+    static var isStale: Bool {
+        UpdateCheck.permissionIsStale(trusted: AXIsProcessTrusted(),
+                                      lastTrustedBuild: UserDefaults.standard.string(forKey: trustedBuildKey),
+                                      currentBuild: currentBuild, onboarded: AppSettings.shared.onboarded)
+    }
+
+    /// 권한이 있는 빌드를 적어 둡니다. 1.2.2 이하에서 올라와 적힌 것이 없으면 "earlier"로 남겨,
+    /// 안내를 중간에 닫았다 다시 켜도 업데이트 뒤라는 것을 알 수 있게 합니다.
+    static func remember() {
+        let d = UserDefaults.standard
+        let stored = d.string(forKey: trustedBuildKey)
+        if AXIsProcessTrusted() {
+            if stored != currentBuild { d.set(currentBuild, forKey: trustedBuildKey) }
+        } else if stored == nil, AppSettings.shared.onboarded {
+            d.set("earlier", forKey: trustedBuildKey)
+        }
+    }
+
+    /// 손쉬운 사용 목록에서 또박의 항목만 지웁니다 (`tccutil reset Accessibility <또박의 ID>`).
+    /// 다른 앱은 그대로이고, 새 권한은 사용자가 직접 켭니다. 버튼을 눌렀을 때만 부릅니다.
+    static func removeOldEntry(then done: @escaping (Bool) -> Void) {
+        guard let id = Bundle.main.bundleIdentifier, !id.isEmpty else { done(false); return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+            p.arguments = ["reset", "Accessibility", id]
+            p.standardOutput = FileHandle.nullDevice
+            p.standardError = FileHandle.nullDevice
+            var ok = false
+            if (try? p.run()) != nil { p.waitUntilExit(); ok = p.terminationStatus == 0 }
+            DispatchQueue.main.async { done(ok) }
         }
     }
 }

@@ -116,6 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 메뉴바 아이콘: 준비됨 = 캐럿 그대로, 준비 안 됨(권한이나 키 없음) = 캐럿 35%. 크기·자리는 같음.
     /// 새 버전이 있으면 오른쪽 위에 작은 점.
     private func refreshStatusIcon() {
+        Permission.remember()
         let ready = AXIsProcessTrusted() && hasKey
         let update = Updates.shared.available != nil
         guard shownIcon.map({ $0 != (ready, update) }) ?? true, let b = statusItem.button else { return }
@@ -197,6 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             })
             onboardingWindow = makeWindow(title: "\(Brand.name) 시작하기", size: Theme.onboardingSize, view: view)
         }
+        if Permission.isStale { settingsModel.onboardingStep = 1 }      // 업데이트 뒤에는 권한 단계부터
         show(onboardingWindow!)
     }
 

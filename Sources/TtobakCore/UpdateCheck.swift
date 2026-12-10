@@ -36,6 +36,14 @@ public enum UpdateCheck {
         return last > now || now.timeIntervalSince(last) >= (atLaunch ? launchGap : runningInterval)
     }
 
+    /// 업데이트하면 손쉬운 사용 목록에 예전 빌드의 항목이 켜진 채 남는데, 새 빌드에는 적용되지 않습니다.
+    /// 그 상황인지: 권한이 없고, 마지막으로 권한이 있던 빌드가 지금과 다름.
+    /// 1.2.2까지는 그 빌드를 적어 두지 않았으므로, 적힌 것이 없으면 처음 안내를 끝낸 적이 있는지로 봅니다.
+    public static func permissionIsStale(trusted: Bool, lastTrustedBuild: String?, currentBuild: String, onboarded: Bool) -> Bool {
+        guard !trusted else { return false }
+        return lastTrustedBuild.map { $0 != currentBuild } ?? onboarded
+    }
+
     /// 숫자를 읽었을 때 받침이 없으면(이·사·오·구) "가", 있으면 "이".
     public static func headline(_ version: String) -> String {
         let particle = version.last.map { "2459".contains($0) } == true ? "가" : "이"

@@ -91,6 +91,10 @@ enum Gallery {
             ("onboarding-1", ob(m(.openai, key: key, step: 0), trusted: false), win, "\(Brand.name) 시작하기"),
             ("onboarding-1-refine", ob(m(.openai, key: key, step: 0), trusted: false, frame: refineFrame), win, "\(Brand.name) 시작하기"),
             ("onboarding-2-off", ob(m(.openai, key: key, step: 1), trusted: false), win, "\(Brand.name) 시작하기"),
+            ("onboarding-2-updated", AnyView(OnboardingView(model: m(.openai, key: key, step: 1), finish: { _ in }, demoFrame: DemoScript.still,
+                                                           trustedOverride: false, triedOverride: [], staleOverride: true)), win, "\(Brand.name) 시작하기"),
+            ("onboarding-2-removed", AnyView(OnboardingView(model: m(.openai, key: key, step: 1), finish: { _ in }, demoFrame: DemoScript.still,
+                                                           trustedOverride: false, triedOverride: [], staleOverride: true, removalOverride: .done)), win, "\(Brand.name) 시작하기"),
             ("onboarding-2-on", ob(m(.openai, key: key, step: 1), trusted: true), win, "\(Brand.name) 시작하기"),
             ("onboarding-3", ob(m(.openai, key: key, step: 2), trusted: true), win, "\(Brand.name) 시작하기"),
             ("onboarding-3-ok", ob(m(.openai, key: key, step: 2, check: .ok), trusted: true), win, "\(Brand.name) 시작하기"),
@@ -112,7 +116,7 @@ enum Gallery {
         if let rep = capture(AnyView(MenuBarHintView {}), size: CGSize(width: 260, height: 132), title: nil, wait: 0.3) {
             write(rep, out.appendingPathComponent("menubar-hint.png"))
         }
-        if let rep = capture(AnyView(UpdateBannerView(version: "1.2.2", get: {}, later: {})), size: CGSize(width: 320, height: 106), title: nil, wait: 0.3) {
+        if let rep = capture(AnyView(UpdateBannerView(version: "1.2.2", get: {}, later: {})), size: CGSize(width: 320, height: 152), title: nil, wait: 0.3) {
             write(rep, out.appendingPathComponent("update-banner.png"))
         }
         for (name, view, size, title) in shots {

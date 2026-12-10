@@ -5,7 +5,9 @@ import TtobakCore
 /// 새 버전이 있는지 켤 때와 하루 한 번 GitHub에 확인합니다. 알려 주기만 하고, 저절로 받지 않습니다.
 final class Updates: ObservableObject {
     static let shared = Updates()
-    static let permissionNote = "업데이트한 뒤에는 손쉬운 사용 권한을 다시 켜야 해요."
+    static let permissionNote = "업데이트하면 권한을 다시 줘야 해요."
+    /// 안내 창에서 쓰는 긴 설명.
+    static let permissionHelp = "\(permissionNote) 목록에 또박이 켜져 있어도 예전 버전의 것이에요. 또박을 고르고 [−]로 지운 뒤, 다시 켜 주세요."
 
     enum Manual: Equatable { case idle, checking, latest, newer, failed }
 
@@ -181,11 +183,10 @@ struct UpdateBannerView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 AppIconView(size: 32)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(UpdateCheck.headline(version)).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.inkC)
-                    Text(Updates.permissionNote).font(.system(size: 11.5)).foregroundStyle(Theme.ink2C)
-                }
+                Text(UpdateCheck.headline(version)).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.inkC)
             }
+            Text(Updates.permissionHelp).font(.system(size: 11.5)).foregroundStyle(Theme.ink2C)
+                .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Spacer()
                 Button("나중에", action: later).buttonStyle(CapsuleSecondaryStyle())

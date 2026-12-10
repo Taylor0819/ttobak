@@ -207,6 +207,11 @@ struct OnboardingView: View {
     var demoFrame: DemoFrame? = nil                  // 미리보기 그림용
     var trustedOverride: Bool? = nil                 // 미리보기 그림용
     var triedOverride: Set<String>? = nil            // 미리보기 그림용
+    var staleOverride: Bool? = nil                   // 미리보기 그림용
+    var removalOverride: Removal? = nil              // 미리보기 그림용
+    /// 업데이트 뒤 ‘예전 권한 지우기’의 진행.
+    enum Removal { case idle, running, done, failed }
+    @State private var removalLive: Removal = .idle
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var trustedLive = AXIsProcessTrusted()
     @State private var tryText = DemoScript.source
@@ -220,6 +225,10 @@ struct OnboardingView: View {
 
     private var step: Int { model.onboardingStep }
     private var trusted: Bool { trustedOverride ?? trustedLive }
+    private var removal: Removal { removalOverride ?? removalLive }
+    /// 업데이트해서 목록의 또박이 예전 버전의 것인 상황.
+    private var stale: Bool { !trusted && (staleOverride ?? (trustedOverride == nil && Permission.isStale)) }
+    private var needsRemoval: Bool { stale && (removal == .idle || removal == .running) }
     private var allGood: Bool { trusted && model.check == .ok }
     private var triedSet: Set<String> { triedOverride ?? tried }
     private var motion: Animation? { reduceMotion ? nil : .easeInOut(duration: 0.3) }
@@ -307,6 +316,9 @@ struct OnboardingView: View {
 
     @ViewBuilder private var pill: some View {
         switch step {
+        case 1 where needsRemoval:
+            Button { removeOldEntry() } label: { pillLabel("예전 권한 지우기", "trash") }
+                .buttonStyle(PillButtonStyle()).keyboardShortcut(.defaultAction).disabled(removal == .running)
         case 1 where !trusted:
             Button { Permission.request() } label: { pillLabel("권한 설정 열기", "arrow.up.forward") }
                 .buttonStyle(PillButtonStyle()).keyboardShortcut(.defaultAction)
@@ -330,7 +342,10 @@ struct OnboardingView: View {
     private var headline: String {
         switch step {
         case 0: return "단축키 한 번이면 고쳐져요"
-        case 1: return trusted ? "권한이 켜져 있어요" : "‘손쉬운 사용’을 켜 주세요"
+        case 1:
+            if trusted { return "권한이 켜져 있어요" }
+            if !stale { return "‘손쉬운 사용’을 켜 주세요" }
+            return removal == .done ? "지웠어요. 이제 다시 켜 주세요" : "업데이트하면 권한을 다시 줘야 해요"
         case 2: return "어떤 AI로 고칠까요?"
         case 3: return "글은 이렇게 가요"
         default: return allGood ? (triedSet.contains("apply") ? "잘했어요. 이제 어디서든요" : "준비됐어요. 직접 해 보세요") : "거의 다 됐어요"
@@ -340,7 +355,10 @@ struct OnboardingView: View {
     private var subline: String {
         switch step {
         case 0: return "어느 앱에서든 글을 쓰다가 \(model.hotKey.display). 바로 아래에 고친 글이 떠요."
-        case 1: return "다른 앱의 입력창을 읽고 고친 글을 넣으려면 필요해요. 단축키를 누를 때만 읽어요."
+        case 1:
+            if stale && removal == .done { return "‘권한 설정 열기’를 누르고 목록에서 \(Brand.name)을 켜 주세요." }
+            if stale { return "목록에 \(Brand.name)이 켜져 있어도 예전 버전의 것이에요. \(Brand.name)을 고르고 [−]로 지운 뒤, 다시 켜 주세요." }
+            return "다른 앱의 입력창을 읽고 고친 글을 넣으려면 필요해요. 단축키를 누를 때만 읽어요."
         case 2: return "키는 이 맥의 키체인에만 저장돼요. \(Brand.name) 서버는 없어요."
         case 3: return "단축키를 누를 때만 읽어요. 평소 타이핑은 읽지도 보내지도 않아요."
         default:
@@ -353,7 +371,8 @@ struct OnboardingView: View {
         Group {
             switch step {
             case 0: usageRows
-            case 1: permissionRows
+            case 1:
+                if needsRemoval || (stale && removal == .failed) { removalRows } else { permissionRows }
             case 2: connectRows
             case 3: securityRows
             default: tryRows
@@ -367,7 +386,8 @@ struct OnboardingView: View {
         ZStack {
             switch step {
             case 0: DemoStage(hotKey: model.hotKey, frame: shown)
-            case 1: permissionStage
+            case 1:
+                if needsRemoval || (stale && removal == .failed) { removalStage } else { permissionStage }
             case 2: connectStage
             case 3: securityStage
             default: tryStage
@@ -442,6 +462,81 @@ struct OnboardingView: View {
             GuideRow(symbol: "switch.2", title: "\(Brand.name) 켜기", sub: "손쉬운 사용 목록에서 스위치를 켜요", on: p == 1, done: trusted)
             GuideRow(symbol: "arrow.uturn.backward", title: "돌아오기", sub: "켜지면 여기가 바로 바뀌어요", on: p == 2, done: trusted)
         }
+    }
+
+    private func removeOldEntry() {
+        removalLive = .running
+        Permission.removeOldEntry { ok in
+            withAnimation(motion) { removalLive = ok ? .done : .failed }
+        }
+    }
+
+    /// 업데이트 뒤: 예전 항목 지우기 → 설정 열기 → 다시 켜기.
+    private var removalRows: some View {
+        let failed = removal == .failed
+        return VStack(alignment: .leading, spacing: 6) {
+            GuideRow(symbol: "minus.circle", title: "예전 권한 지우기",
+                     sub: failed ? "목록에서 \(Brand.name)을 고르고 [−]를 눌러요" : "아래 버튼이 \(Brand.name) 항목만 지워 줘요", on: true)
+            GuideRow(symbol: "gearshape", title: "권한 설정 열기", sub: "지운 다음에 열어요", on: false)
+            GuideRow(symbol: "switch.2", title: "\(Brand.name) 다시 켜기", sub: "켜지면 여기가 바로 바뀌어요", on: false)
+            if failed {
+                Text("자동으로 지우지 못했어요. 직접 지워 주세요.").font(.system(size: 12.5)).foregroundStyle(.white)
+                    .padding(.horizontal, 16).padding(.top, 6)
+            } else {
+                Button("직접 지울게요 (설정 열기)") { Permission.openSettings() }
+                    .buttonStyle(CapsuleSecondaryStyle(place: .onDeep)).padding(.horizontal, 16).padding(.top, 8)
+            }
+        }
+    }
+
+    /// 그림: 시스템 설정 목록에서 켜져 있는 또박을 고르고 아래의 [−]를 누르는 모습.
+    private var removalStage: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.ink3C)
+                Text("손쉬운 사용").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.inkC)
+            }
+            .padding(.bottom, 12)
+            VStack(spacing: 0) {
+                placeholderRow(width: 92)
+                Divider().padding(.leading, 46)
+                HStack(spacing: 12) {
+                    AppIconView(size: 28)
+                    Text(Brand.name).font(.system(size: 13.5, weight: .semibold))
+                    numberDot("1")
+                    Spacer()
+                    Capsule().fill(Color.white.opacity(0.45)).frame(width: 38, height: 22)
+                        .overlay(alignment: .trailing) { Circle().fill(.white).frame(width: 18, height: 18).padding(2) }
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 10).padding(.vertical, 9)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Theme.accentC))
+                Divider().padding(.leading, 46)
+                placeholderRow(width: 64)
+                Divider()
+                HStack(spacing: 4) {
+                    Image(systemName: "plus").frame(width: 28, height: 24).foregroundStyle(Theme.ink2C)
+                    Image(systemName: "minus").frame(width: 28, height: 24).foregroundStyle(Theme.accentC)
+                        .overlay(RoundedRectangle(cornerRadius: 7).stroke(Theme.accentC, lineWidth: 2))
+                    numberDot("2").padding(.leading, 4)
+                    Spacer()
+                }
+                .font(.system(size: 13, weight: .bold))
+                .padding(.horizontal, 8).padding(.vertical, 6)
+            }
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color(red: 0.97, green: 0.97, blue: 0.98)))
+            Spacer(minLength: 0)
+            Text("켜져 있어 보여도 새 버전에는 적용되지 않아요.").font(.system(size: 12)).foregroundStyle(Theme.ink2C)
+        }
+        .padding(18)
+        .frame(width: 420, height: 270)
+        .whitePlate(radius: 16, floating: true)
+    }
+
+    private func numberDot(_ n: String) -> some View {
+        Text(n).font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.accentC)
+            .frame(width: 18, height: 18).background(Circle().fill(.white))
+            .overlay(Circle().stroke(Theme.accentC, lineWidth: 1.5))
     }
 
     private var permissionStage: some View {

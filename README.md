@@ -91,6 +91,8 @@ The menu bar icon opens **설정…** (Settings) and **처음 안내…** (Setup
 
 To start Ttobak when you log in, switch on **로그인 시 열기** (Open at login) in Settings. It is off by default.
 
+**Updating:** quit Ttobak and drag the new one into Applications. Then **give the permission again**. Even if 또박 shows as switched on in System Settings → Privacy & Security → Accessibility, that entry belongs to the old version: select 또박, remove it with `−`, then switch it on again (if it is gone from the list, **권한 설정 열기** in the setup window adds it back). Versions after 1.2.2 have an **예전 권한 지우기** (Remove old permission) button that removes the old entry for you.
+
 > The app is built with an ad-hoc signature (no developer certificate). **After each rebuild, switch on Accessibility again** (remove 또박 from the list and add it back). With a certificate, build with `TTOBAK_SIGN_IDENTITY="certificate name" ./scripts/build-app.sh`.
 
 ### Connect a model
@@ -259,6 +261,8 @@ cd ttobak
 메뉴바의 또박 아이콘에서 **설정…**과 **처음 안내…**를 언제든 다시 열 수 있습니다. 권한이나 키가 아직 없으면 아이콘의 커서가 흐리게 보이고, 메뉴 맨 위에 "준비 안 됨"이라고 나옵니다.
 
 로그인할 때 저절로 켜려면 설정에서 **로그인 시 열기**를 켜세요. 처음에는 꺼져 있습니다.
+
+**업데이트할 때:** 또박을 종료하고 새 앱을 Applications에 덮어씁니다. 그리고 **권한을 다시 줘야 합니다.** 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에 또박이 켜져 있어도 예전 버전의 것입니다. 또박을 고르고 `−`로 지운 뒤 다시 켜 주세요(목록에 없으면 안내 창의 **권한 설정 열기**가 다시 올려 줍니다). 1.2.2 다음 버전부터는 **예전 권한 지우기** 버튼이 대신 지워 줍니다.
 
 > 개발자 인증서 없이 애드혹 서명으로 빌드합니다. **다시 빌드할 때마다 손쉬운 사용을 한 번 더 켜야** 합니다(목록에서 또박을 지우고 다시 추가). 인증서가 있으면 `TTOBAK_SIGN_IDENTITY="인증서 이름" ./scripts/build-app.sh`로 빌드하세요.
 

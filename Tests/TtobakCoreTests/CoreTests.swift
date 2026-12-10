@@ -376,6 +376,26 @@ final class UpdateCheckTests: XCTestCase {
     }
 }
 
+final class StalePermissionTests: XCTestCase {
+    private func stale(trusted: Bool = false, last: String?, onboarded: Bool = true) -> Bool {
+        UpdateCheck.permissionIsStale(trusted: trusted, lastTrustedBuild: last, currentBuild: "1.3.0 (40)", onboarded: onboarded)
+    }
+    func testAfterAnUpdateWithoutPermission() {
+        XCTAssertTrue(stale(last: "1.2.2 (29)"))
+        XCTAssertTrue(stale(last: "1.2.2 (29)", onboarded: false))
+        XCTAssertTrue(stale(last: "earlier"))
+    }
+    /// 1.2.2까지는 빌드를 적어 두지 않았으므로, 처음 안내를 끝냈던 사람은 업데이트한 것으로 봅니다.
+    func testComingFromAVersionThatDidNotRecordIt() {
+        XCTAssertTrue(stale(last: nil))
+        XCTAssertFalse(stale(last: nil, onboarded: false))        // 처음 설치
+    }
+    func testNotStale() {
+        XCTAssertFalse(stale(trusted: true, last: "1.2.2 (29)"))   // 이미 켰음
+        XCTAssertFalse(stale(last: "1.3.0 (40)"))                  // 같은 빌드에서 직접 껐음
+    }
+}
+
 final class TerminalFieldTests: XCTestCase {
     func testWebTerminalIsRecognisedByItsHiddenInput() {
         XCTAssertTrue(TerminalField.isTerminal(domClasses: ["xterm-helper-textarea"], description: "", bundleID: "me.grab.hide.desktop"))
