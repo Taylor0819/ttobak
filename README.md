@@ -40,7 +40,7 @@ The pictures show the app's Korean interface.
 
 Long text appears as it is being written. When it doesn't fit, **크게 보기** (Expand) opens a large view in the middle of the screen.
 
-**Tones** (since 1.3.0): while the AI rewrite is showing, pick a tone with the chips or the ← → keys: **기본** (as it is, the default), **회사** (polite business Korean), **친근하게** (warmer), **짧게** (shorter), **썸톡** (for someone you like: blunt or hurt lines become gentle, indirect ones), or **내 말투**, one line you write yourself in Settings. **Changing the tone sends the text again**, one more request each time; going back to a tone you have already seen does not. The spelling correction never changes your tone. Set the default in setup or **Settings → 말투**, or click **기본으로** in the panel.
+**Tones** (since 1.3.0): while the AI rewrite is showing, pick a tone with the chips or the ← → keys: **기본** (as it is, the default), **회사** (polite business Korean), **친근하게** (warmer), **짧게** (shorter), **썸톡** (playful; in versions after 1.3.0 it rewrites blunt or hurt lines into gentle, indirect ones), or **내 말투**, one line you write yourself in Settings. **Changing the tone sends the text again**, one more request each time; going back to a tone you have already seen does not. The spelling correction never changes your tone. Set the default in setup or **Settings → 말투**, or click **기본으로** in the panel.
 
 <p align="center"><img src="docs/images/tones.png" width="504" alt="AI rewrite panel with tone chips, the business tone selected"></p>
 
@@ -71,13 +71,15 @@ The app belongs in **/Applications**, so that Spotlight and Launchpad find it. `
 On first launch a setup window opens, in six steps:
 
 1. **How to use**: a moving example and the current hotkey. You can **change the hotkey** here.
-2. **Accessibility permission**: click **권한 설정 열기** (Open settings), then switch on **또박** in System Settings → Privacy & Security → **Accessibility**. If it is not listed, add 또박.app with `+`.
+2. **Accessibility permission**: click **권한 설정 열기** (Open settings), then switch on **또박** in System Settings → Privacy & Security → **Accessibility**. If it is not listed, add 또박.app with `+`. After an update this step looks different and offers **예전 권한 지우기** (see Updating below).
 3. **Connect a model**: enter an API key (OpenAI, Anthropic, Google or Grok) or sign in with OpenRouter, then **키 확인** (Check key).
 4. **Security**: shows once more what goes where.
 5. **Tone**: pick the tone for the AI rewrite, with a before/after example (nothing is sent).
 6. **Try it**: press the hotkey in a field that has mistakes in it.
 
 <p align="center"><img src="docs/images/onboarding-1.png" width="640" alt="Setup step 1: a moving example with the real panel"></p>
+
+<p align="center"><img src="docs/images/onboarding-2.png" width="640" alt="Step 2: switch on Accessibility for Ttobak"></p>
 
 <table>
   <tr>
@@ -99,6 +101,8 @@ The menu bar icon opens **설정…** (Settings) and **처음 안내…** (Setup
 To start Ttobak when you log in, switch on **로그인 시 열기** (Open at login) in Settings. It is off by default.
 
 **Updating:** quit Ttobak and drag the new one into Applications. Then **give the permission again**. Even if 또박 shows as switched on in System Settings → Privacy & Security → Accessibility, that entry belongs to the old version: select 또박, remove it with `−`, then switch it on again (if it is gone from the list, **권한 설정 열기** in the setup window adds it back). Since 1.3.0 there is an **예전 권한 지우기** (Remove old permission) button that removes the old entry for you.
+
+<p align="center"><img src="docs/images/onboarding-2-updated.png" width="640" alt="Step 2 after an update: the button that removes the old permission entry"></p>
 
 > The app is built with an ad-hoc signature (no developer certificate). **After each rebuild, switch on Accessibility again** (remove 또박 from the list and add it back). With a certificate, build with `TTOBAK_SIGN_IDENTITY="certificate name" ./scripts/build-app.sh`.
 
@@ -236,7 +240,7 @@ ChatGPT 창에 글을 붙여 넣고 "맞춤법 봐줘"라고 할 필요가 없�
 
 글이 길면 만들어지는 대로 바로바로 보여 주고, 패널에 다 안 들어가면 **크게 보기**로 화면 가운데에 크게 펼칠 수 있습니다.
 
-**말투** (1.3.0부터): AI 정제가 보일 때 칩이나 ← → 키로 말투를 고릅니다. **기본**(지금 말투 그대로, 처음 설정), **회사**(정중한 존댓말), **친근하게**, **짧게**, **썸톡**, 그리고 설정에 한 줄로 적는 **내 말투**. **말투를 바꾸면 글을 다시 보내므로** 요청이 한 번 더 나갑니다. 이미 본 말투로 돌아가면 다시 보내지 않습니다. 맞춤법 교정은 말투를 바꾸지 않습니다. 기본값은 처음 안내나 **설정 → 말투**에서 정하거나, 패널의 **기본으로**를 누릅니다.
+**말투** (1.3.0부터): AI 정제가 보일 때 칩이나 ← → 키로 말투를 고릅니다. **기본**(지금 말투 그대로, 처음 설정), **회사**(정중한 존댓말), **친근하게**, **짧게**, **썸톡**(가볍고 장난스럽게. 1.3.0 다음 버전부터는 날 선 말도 기분 안 상하게 돌려서), 그리고 설정에 한 줄로 적는 **내 말투**. **말투를 바꾸면 글을 다시 보내므로** 요청이 한 번 더 나갑니다. 이미 본 말투로 돌아가면 다시 보내지 않습니다. 맞춤법 교정은 말투를 바꾸지 않습니다. 기본값은 처음 안내나 **설정 → 말투**에서 정하거나, 패널의 **기본으로**를 누릅니다.
 
 <p align="center"><img src="docs/images/tones.png" width="504" alt="말투 칩이 있는 AI 정제 패널, ‘회사’를 고른 모습"></p>
 
@@ -265,17 +269,31 @@ cd ttobak
 처음 실행하면 안내 창이 열립니다. 여섯 단계입니다.
 
 1. **사용 방법**: 움직이는 예시와 지금 단축키. 여기서 **단축키 바꾸기**도 됩니다.
-2. **손쉬운 사용 권한**: **권한 설정 열기**를 누르고 시스템 설정 → 개인정보 보호 및 보안 → **손쉬운 사용**에서 **또박**을 켭니다. 목록에 없으면 `+`로 또박.app을 추가합니다.
+2. **손쉬운 사용 권한**: **권한 설정 열기**를 누르고 시스템 설정 → 개인정보 보호 및 보안 → **손쉬운 사용**에서 **또박**을 켭니다. 목록에 없으면 `+`로 또박.app을 추가합니다. 업데이트한 뒤에는 이 단계가 **예전 권한 지우기** 화면으로 바뀝니다(아래 ‘업데이트할 때’).
 3. **모델 연결**: API 키(OpenAI·Anthropic·Google·Grok)를 넣거나 OpenRouter로 로그인한 뒤 **키 확인**.
 4. **보안**: 무엇이 어디로 가는지 한 번 더 보여 줍니다.
 5. **말투**: AI 정제에 쓸 말투를 전·후 예시를 보며 고릅니다(아무것도 보내지 않습니다).
 6. **써 보기**: 틀린 글이 들어 있는 칸에서 직접 눌러 봅니다.
+
+<p align="center"><img src="docs/images/onboarding-1.png" width="640" alt="처음 안내 1단계: 움직이는 사용 예시"></p>
+
+<p align="center"><img src="docs/images/onboarding-2.png" width="640" alt="2단계: 손쉬운 사용에서 또박 켜기"></p>
+
+<p align="center"><img src="docs/images/onboarding-3.png" width="640" alt="3단계: 모델 연결"></p>
+
+<p align="center"><img src="docs/images/onboarding-4.png" width="640" alt="4단계: 글이 어디로 가는지"></p>
+
+<p align="center"><img src="docs/images/onboarding-5.png" width="640" alt="5단계: 말투 고르기"></p>
+
+<p align="center"><img src="docs/images/onboarding-6.png" width="640" alt="6단계: 직접 써 보기"></p>
 
 메뉴바의 또박 아이콘에서 **설정…**과 **처음 안내…**를 언제든 다시 열 수 있습니다. 권한이나 키가 아직 없으면 아이콘의 커서가 흐리게 보이고, 메뉴 맨 위에 "준비 안 됨"이라고 나옵니다.
 
 로그인할 때 저절로 켜려면 설정에서 **로그인 시 열기**를 켜세요. 처음에는 꺼져 있습니다.
 
 **업데이트할 때:** 또박을 종료하고 새 앱을 Applications에 덮어씁니다. 그리고 **권한을 다시 줘야 합니다.** 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에 또박이 켜져 있어도 예전 버전의 것입니다. 또박을 고르고 `−`로 지운 뒤 다시 켜 주세요(목록에 없으면 안내 창의 **권한 설정 열기**가 다시 올려 줍니다). 1.3.0부터는 **예전 권한 지우기** 버튼이 대신 지워 줍니다.
+
+<p align="center"><img src="docs/images/onboarding-2-updated.png" width="640" alt="업데이트한 뒤의 2단계: 예전 권한 지우기 버튼"></p>
 
 > 개발자 인증서 없이 애드혹 서명으로 빌드합니다. **다시 빌드할 때마다 손쉬운 사용을 한 번 더 켜야** 합니다(목록에서 또박을 지우고 다시 추가). 인증서가 있으면 `TTOBAK_SIGN_IDENTITY="인증서 이름" ./scripts/build-app.sh`로 빌드하세요.
 
