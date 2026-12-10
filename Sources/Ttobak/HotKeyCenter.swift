@@ -2,11 +2,11 @@ import Carbon.HIToolbox
 import Foundation
 
 /// Carbon RegisterEventHotKey 래퍼. 등록된 키는 다른 앱에 전달되지 않고 여기서 소비됩니다.
-/// 입력 모니터링 권한이 필요 없습니다. Tab·Esc는 패널이 떠 있을 때만 등록합니다.
+/// 입력 모니터링 권한이 필요 없습니다. Tab·Esc는 패널이 떠 있을 때만, ← →는 AI 정제가 보일 때만 등록합니다.
 final class HotKeyCenter {
     static let shared = HotKeyCenter()
 
-    enum ID: UInt32 { case trigger = 1, apply = 2, dismiss = 3 }
+    enum ID: UInt32 { case trigger = 1, apply = 2, dismiss = 3, previousTone = 4, nextTone = 5 }
 
     private var refs: [UInt32: EventHotKeyRef] = [:]
     private var handlers: [UInt32: () -> Void] = [:]

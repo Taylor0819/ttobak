@@ -121,6 +121,18 @@ final class AppSettings {
         }
     }
 
+    /// AI 정제의 기본 말투.
+    var tone: Tone {
+        get { Tone.stored(d.string(forKey: "tone"), custom: customTone) }
+        set { d.set(newValue.rawValue, forKey: "tone") }
+    }
+
+    /// ‘내 말투’ 한 줄.
+    var customTone: String {
+        get { d.string(forKey: "customTone") ?? "" }
+        set { d.set(newValue, forKey: "customTone") }
+    }
+
     var onboarded: Bool {
         get { d.bool(forKey: "onboarded") }
         set { d.set(newValue, forKey: "onboarded") }

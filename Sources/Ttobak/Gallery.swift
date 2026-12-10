@@ -19,10 +19,20 @@ enum Gallery {
         let fixed = "안녕하세요. 오늘 날씨가 좋네요. 회의는 3시에 시작할게요."
         let refined = "안녕하세요. 오늘은 날씨가 참 좋네요. 회의는 3시에 시작하겠습니다."
         let hk = HotKeySpec.default.display
+        func bar(_ selected: Tone, isDefault: Bool = true, custom: String = "") -> ToneBar {
+            ToneBar(tones: Tone.available(custom: custom), selected: selected, isDefault: isDefault)
+        }
         let panels: [(String, () -> Void)] = [
             ("panel-1-loading", { panel.showLoading(.correct, hotKey: hk) }),
             ("panel-2-correct", { panel.showResult(.correct, source: src, result: fixed, hotKey: hk, otherReady: false) }),
-            ("panel-3-refine", { panel.showResult(.refine, source: src, result: refined, hotKey: hk, otherReady: true) }),
+            ("panel-3-refine", { panel.toneBar = bar(.basic); panel.showResult(.refine, source: src, result: refined, hotKey: hk, otherReady: true) }),
+            ("tone-1-work", { panel.toneBar = bar(.work, isDefault: false)
+                              panel.showResult(.refine, source: src, result: "안녕하세요. 오늘 날씨가 좋네요. 회의는 3시에 시작하겠습니다.", hotKey: hk, otherReady: true) }),
+            ("tone-2-loading", { panel.toneBar = bar(.short, isDefault: false); panel.showLoading(.refine, hotKey: hk) }),
+            ("tone-3-mine", { panel.toneBar = bar(.mine, custom: "담백하게")
+                              panel.showResult(.refine, source: src, result: "안녕하세요. 날씨 좋네요. 회의는 3시에 시작해요.", hotKey: hk, otherReady: true) }),
+            ("tone-4-error", { panel.toneBar = bar(.flirt, isDefault: false)
+                               panel.showMessage("OpenAI 키가 올바르지 않습니다. 설정을 확인해 주세요.", isError: true, mode: .refine) }),
             ("panel-4-clean", { panel.showResult(.correct, source: fixed, result: fixed, hotKey: hk, otherReady: false) }),
             ("panel-5-error", { panel.showMessage("OpenAI 키가 올바르지 않습니다. 설정을 확인해 주세요.", isError: true, mode: .correct) }),
             ("panel-6-notice", { panel.showMessage("입력창을 찾지 못했어요. 글을 쓰는 칸을 클릭한 뒤 다시 눌러 주세요.", isError: false) }),
@@ -59,6 +69,13 @@ enum Gallery {
         (panel.window.contentView as? PanelCard)?.onToggleExpand()
         save(view: panel.window.contentView!, to: out.appendingPathComponent("long-3-expanded.png"), shadowed: true)
         panel.hide()
+        panel.toneBar = bar(.work, isDefault: false)
+        panel.showStreaming(.refine, text: String(longFixed.prefix(260)), hotKey: "⌃⌥K")
+        save(view: panel.window.contentView!, to: out.appendingPathComponent("tone-5-streaming.png"), shadowed: true)
+        panel.showResult(.refine, source: long, result: longFixed, hotKey: "⌃⌥K", otherReady: true)
+        (panel.window.contentView as? PanelCard)?.onToggleExpand()
+        save(view: panel.window.contentView!, to: out.appendingPathComponent("tone-6-expanded.png"), shadowed: true)
+        panel.hide()
 
         // OpenRouter 목록을 받아 둔 뒤 그립니다 (공개 목록, 키 없음).
         ModelStore.shared.loadIfNeeded(.openrouter, apiKey: "")
@@ -72,6 +89,14 @@ enum Gallery {
             let x = SettingsModel(preview: p, key: key)
             x.onboardingStep = step
             x.check = check
+            return x
+        }
+        func toned(_ x: SettingsModel, _ t: Tone, _ custom: String = "") -> SettingsModel {
+            x.previewTone(t, custom: custom)
+            return x
+        }
+        func tab(_ x: SettingsModel) -> SettingsModel {
+            x.settingsTab = 1
             return x
         }
         let key = "sk-proj-previewpreviewpreview"   // 가짜 키 (점으로만 보임)
@@ -100,9 +125,13 @@ enum Gallery {
             ("onboarding-3-ok", ob(m(.openai, key: key, step: 2, check: .ok), trusted: true), win, "\(Brand.name) 시작하기"),
             ("onboarding-3b-openrouter", ob(m(.openrouter, key: "", step: 2), trusted: true), win, "\(Brand.name) 시작하기"),
             ("onboarding-4", ob(m(.openai, key: key, step: 3), trusted: true), win, "\(Brand.name) 시작하기"),
-            ("onboarding-5-ready", ob(m(.openai, key: key, step: 4, check: .ok), trusted: true), win, "\(Brand.name) 시작하기"),
-            ("onboarding-5-done", ob(m(.openai, key: key, step: 4, check: .ok), trusted: true, tried: ["correct", "refine", "apply"]), win, "\(Brand.name) 시작하기"),
-            ("onboarding-5-notyet", ob(m(.openai, key: key, step: 4), trusted: false), win, "\(Brand.name) 시작하기"),
+            ("onboarding-5-tone", ob(toned(m(.openai, key: key, step: 4), .work), trusted: true), win, "\(Brand.name) 시작하기"),
+            ("onboarding-5-tone-mine", ob(toned(m(.openai, key: key, step: 4), .mine, "담백하게, 끝은 ~요로"), trusted: true), win, "\(Brand.name) 시작하기"),
+            ("onboarding-6-ready", ob(m(.openai, key: key, step: 5, check: .ok), trusted: true), win, "\(Brand.name) 시작하기"),
+            ("onboarding-6-done", ob(m(.openai, key: key, step: 5, check: .ok), trusted: true, tried: ["correct", "refine", "apply"]), win, "\(Brand.name) 시작하기"),
+            ("onboarding-6-notyet", ob(m(.openai, key: key, step: 5), trusted: false), win, "\(Brand.name) 시작하기"),
+            ("settings-tone", st(tab(toned(m(.openai, key: key, step: 0, check: .ok), .work))), Theme.settingsSize, "\(Brand.name) 설정"),
+            ("settings-tone-mine", st(tab(toned(m(.openai, key: key, step: 0, check: .ok), .mine, "담백하게, 끝은 ~요로"))), Theme.settingsSize, "\(Brand.name) 설정"),
             ("settings-openai", st(m(.openai, key: key, step: 0, check: .ok)), Theme.settingsSize, "\(Brand.name) 설정"),
             ("onboarding-3-anthropic", ob(m(.anthropic, key: "", step: 2), trusted: true), win, "\(Brand.name) 시작하기"),
             ("settings-google", st(m(.google, key: key, step: 0)), Theme.settingsSize, "\(Brand.name) 설정"),

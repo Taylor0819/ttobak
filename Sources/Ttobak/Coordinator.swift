@@ -2,6 +2,7 @@ import AppKit
 import TtobakCore
 
 /// 단축키 한 번 → 맞춤법 교정본, 한 번 더 → AI 정제본(번갈아). Tab 적용, Esc 닫기.
+/// AI 정제 쪽에서는 ← →나 칩으로 말투를 바꿉니다. 바꾼 말투는 이 패널에만 쓰입니다.
 final class Coordinator {
     /// 처음 안내 5단계(써 보기)가 듣는 알림. userInfo["event"] = "correct" | "refine" | "apply".
     /// 또박 자신의 창(써 보기 칸)에서 일어난 일만 보냅니다.
@@ -9,9 +10,15 @@ final class Coordinator {
     private let panel = Panel()
     private let client = LLMClient(appTitle: Brand.asciiName)
     private var session: FieldSession?
-    private var results: [Mode: String] = [:]
-    private var mode: Mode = .correct
+    private var results = ResultCache()
+    private var mode: Mode = .correct          // 마지막으로 결과를 보여 준 쪽
+    private var side: Mode = .correct          // 지금 패널에 보이는 쪽 (불러오는 중·오류 포함)
+    private var tone: Tone = .basic
+    private var customTone = ""
     private var loading: Mode?
+    /// 말투를 바꾸면 앞 요청의 답은 버립니다.
+    private var generation = 0
+    private var pendingTone: DispatchWorkItem?
     private var task: Task<Void, Never>?
     private var monitors: [Any] = []
     private var autoHide: DispatchWorkItem?
@@ -22,6 +29,8 @@ final class Coordinator {
     var isPanelVisible: Bool { panel.isVisible }
 
     init() {
+        panel.onPickTone = { [weak self] t in self?.chooseTone(t, byKey: false) }
+        panel.onMakeDefault = { [weak self] in self?.makeToneDefault() }
         // 다른 앱으로 바꾸거나, 패널 밖을 클릭하거나, 계속 타이핑하면 닫습니다.
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification,
                                                           object: nil, queue: .main) { [weak self] note in
@@ -56,8 +65,11 @@ final class Coordinator {
 
     private func start() {
         cancelRequest()
-        results = [:]
+        results = ResultCache()
         mode = .correct
+        side = .correct
+        customTone = AppSettings.shared.customTone
+        tone = AppSettings.shared.tone
         do {
             let s = try AXField.capture()
             session = s
@@ -77,7 +89,7 @@ final class Coordinator {
 
     private func switchMode() {
         let next = mode.other
-        if results[next] != nil {
+        if results[next, tone] != nil {
             mode = next
             render()
         } else {
@@ -87,21 +99,22 @@ final class Coordinator {
 
     private func request(_ m: Mode) {
         guard let s = session else { return }
-        loading = m
-        autoHide?.cancel()
-        panel.showLoading(m, hotKey: hotKeyText)
-        setKeys(apply: false)
+        cancelRequest()
+        showLoading(m)
+        let id = generation
+        let tone = self.tone
+        let style = Style(tone, custom: customTone)
         let config = AppSettings.shared.config()
         let source = s.source
         task = Task { [weak self] in
             do {
-                let raw = try await self?.client.complete(mode: m, text: source, config: config, onPartial: { partial in
-                    DispatchQueue.main.async { self?.stream(partial, mode: m, session: s) }
+                let raw = try await self?.client.complete(mode: m, text: source, config: config, style: style, onPartial: { partial in
+                    DispatchQueue.main.async { self?.stream(partial, mode: m, id: id) }
                 }) ?? ""
                 let cleaned = try Prompts.clean(source: source, output: raw, mode: m)
                 await MainActor.run {
-                    guard let self, self.session === s, self.loading == m else { return }
-                    self.results[m] = cleaned
+                    guard let self, self.session === s, self.generation == id else { return }
+                    self.results[m, tone] = cleaned
                     self.mode = m
                     self.loading = nil
                     self.render()
@@ -116,7 +129,7 @@ final class Coordinator {
                     msg = error.localizedDescription
                 }
                 await MainActor.run {
-                    guard let self, self.session === s, self.loading == m else { return }
+                    guard let self, self.session === s, self.generation == id else { return }
                     self.loading = nil
                     self.panel.showMessage(msg, isError: true, mode: m)
                     self.setKeys(apply: false)
@@ -127,24 +140,85 @@ final class Coordinator {
     }
 
     /// 받는 중인 글을 보여 줍니다. Tab은 다 받은 뒤에만 켭니다 (중간에 넣으면 뒷부분이 사라지므로).
-    private func stream(_ text: String, mode m: Mode, session s: FieldSession) {
-        guard session === s, loading == m, Date().timeIntervalSince(lastStreamDraw) > 0.08 else { return }
+    private func stream(_ text: String, mode m: Mode, id: Int) {
+        guard generation == id, loading == m, Date().timeIntervalSince(lastStreamDraw) > 0.08 else { return }
         lastStreamDraw = Date()
         panel.showStreaming(m, text: text, hotKey: hotKeyText)
     }
 
     private func render() {
-        guard let s = session, let r = results[mode] else { return }
-        panel.showResult(mode, source: s.source, result: r, hotKey: hotKeyText, otherReady: results[mode.other] != nil)
+        guard let s = session, let r = results[mode, tone] else { return }
+        side = mode
+        showTones()
+        panel.showResult(mode, source: s.source, result: r, hotKey: hotKeyText, otherReady: results[mode.other, tone] != nil)
         setKeys(apply: r != s.source)
         if s.pid == getpid() { NotificationCenter.default.post(name: Self.tryProgress, object: nil, userInfo: ["event": mode.rawValue]) }
-        log("show mode=\(mode.rawValue) changed=\(r != s.source) chars=\(r.count)")   // 글 내용은 남기지 않음
+        log("show mode=\(mode.rawValue) tone=\(tone.rawValue) changed=\(r != s.source) chars=\(r.count)")   // 글 내용은 남기지 않음
+    }
+
+    private func showLoading(_ m: Mode) {
+        loading = m
+        side = m
+        autoHide?.cancel()
+        showTones()
+        panel.showLoading(m, hotKey: hotKeyText)
+        setKeys(apply: false)
+    }
+
+    // MARK: 말투
+
+    /// 칩을 누르거나 ← →. 이 패널에서 이미 받은 말투는 바로 보여 주고, 아니면 한 번 더 요청합니다.
+    /// 화살표로 여러 칸을 지나갈 때는 멈춘 말투만 요청하도록 잠깐 기다립니다.
+    func chooseTone(_ t: Tone, byKey: Bool) {
+        guard panel.isVisible, session != nil, side == .refine else { return }
+        if t == tone && (loading == .refine || results[.refine, t] != nil) { return }
+        cancelRequest()
+        tone = t
+        log("tone \(t.rawValue)")
+        if results[.refine, t] != nil {
+            mode = .refine
+            render()
+        } else if byKey {
+            showLoading(.refine)
+            let work = DispatchWorkItem { [weak self] in self?.request(.refine) }
+            pendingTone = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+        } else {
+            request(.refine)
+        }
+    }
+
+    func stepTone(_ step: Int) { chooseTone(tone.moved(by: step, custom: customTone), byKey: true) }
+
+    /// 패널의 ‘기본으로’.
+    private func makeToneDefault() {
+        AppSettings.shared.tone = tone
+        NotificationCenter.default.post(name: SettingsModel.toneChanged, object: nil)
+        showTones()
+        panel.refresh()
+    }
+
+    /// 말투 줄과 ← → 키는 AI 정제 쪽에서만.
+    private func showTones() {
+        panel.toneBar = ToneBar(tones: Tone.available(custom: customTone), selected: tone, isDefault: tone == AppSettings.shared.tone)
+        setToneKeys(side == .refine)
+    }
+
+    private func setToneKeys(_ on: Bool) {
+        let hk = HotKeyCenter.shared
+        if on {
+            hk.register(.previousTone, keyCode: 123, modifiers: 0) { [weak self] in self?.stepTone(-1) }   // ←
+            hk.register(.nextTone, keyCode: 124, modifiers: 0) { [weak self] in self?.stepTone(1) }        // →
+        } else {
+            hk.unregister(.previousTone)
+            hk.unregister(.nextTone)
+        }
     }
 
     // MARK: Tab / Esc
 
     func applyShowing() {
-        guard let s = session, let r = results[mode], r != s.source, loading == nil else { return }
+        guard let s = session, side == mode, let r = results[mode, tone], r != s.source, loading == nil else { return }
         let applied = mode
         dismiss()
         switch AXField.apply(r, to: s) {
@@ -163,11 +237,15 @@ final class Coordinator {
         autoHide?.cancel()
         panel.hide()
         setKeys(apply: false, esc: false)
+        setToneKeys(false)
         session = nil
-        results = [:]
+        results = ResultCache()
     }
 
     private func cancelRequest() {
+        generation += 1
+        pendingTone?.cancel()
+        pendingTone = nil
         task?.cancel()
         task = nil
         loading = nil
@@ -189,6 +267,7 @@ final class Coordinator {
     }
 
     private func showTransient(_ text: String, isError: Bool) {
+        setToneKeys(false)
         panel.showMessage(text, isError: isError)
         setKeys(apply: false)
         let work = DispatchWorkItem { [weak self] in self?.dismiss() }
@@ -205,6 +284,6 @@ final class Coordinator {
 
     var debugState: String {
         "trusted=\(AXIsProcessTrusted()) visible=\(panel.isVisible) mode=\(mode.rawValue) loading=\(loading?.rawValue ?? "-") " +
-        "results=\(results.keys.map(\.rawValue).sorted()) tab=\(HotKeyCenter.shared.isRegistered(.apply)) esc=\(HotKeyCenter.shared.isRegistered(.dismiss))"
+        "tone=\(tone.rawValue) results=\(results.summary) arrows=\(HotKeyCenter.shared.isRegistered(.nextTone)) tab=\(HotKeyCenter.shared.isRegistered(.apply)) esc=\(HotKeyCenter.shared.isRegistered(.dismiss))"
     }
 }

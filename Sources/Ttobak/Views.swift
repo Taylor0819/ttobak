@@ -7,6 +7,15 @@ import TtobakCore
 
 final class SettingsModel: ObservableObject {
     static let saved = Notification.Name("SettingsModel.saved")
+    /// 패널의 ‘기본으로’가 기본 말투를 바꿨을 때.
+    static let toneChanged = Notification.Name("SettingsModel.toneChanged")
+    /// AI 정제의 기본 말투와 ‘내 말투’ 한 줄. 고르는 즉시 저장합니다.
+    @Published private(set) var tone: Tone = .basic
+    @Published private(set) var customTone = ""
+    /// 설정 창의 탭: 0 = 기본, 1 = 말투.
+    @Published var settingsTab = 0
+    private var isPreview = false
+    private var toneWatch: NSObjectProtocol?
     @Published var provider: Provider {
         didSet { if provider != .openrouter { lastDirect = provider } }
     }
@@ -40,7 +49,29 @@ final class SettingsModel: ObservableObject {
         keys = Dictionary(uniqueKeysWithValues: Provider.allCases.map { ($0, s.key(for: $0)) })
         models = Dictionary(uniqueKeysWithValues: Provider.allCases.map { ($0, s.model(for: $0)) })
         hotKey = s.hotKey
+        tone = s.tone
+        customTone = s.customTone
         if provider != .openrouter { lastDirect = provider }
+        toneWatch = NotificationCenter.default.addObserver(forName: Self.toneChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.tone = AppSettings.shared.tone
+        }
+    }
+
+    func pickTone(_ t: Tone) {
+        tone = t
+        if !isPreview { AppSettings.shared.tone = t }
+    }
+
+    func writeCustomTone(_ line: String) {
+        customTone = line
+        if Style.line(line).isEmpty && tone == .mine { pickTone(.basic) }
+        if !isPreview { AppSettings.shared.customTone = line }
+    }
+
+    /// 화면 미리보기 전용.
+    func previewTone(_ t: Tone, custom: String = "") {
+        tone = t
+        customTone = custom
     }
 
     /// 화면 미리보기 전용: 키체인과 설정을 읽지 않습니다.
@@ -49,6 +80,7 @@ final class SettingsModel: ObservableObject {
         keys = [provider: key]
         models = [:]
         hotKey = .default
+        isPreview = true
         if provider != .openrouter { lastDirect = provider }
     }
 
@@ -166,7 +198,8 @@ final class SettingsModel: ObservableObject {
     }
 }
 
-/// 설정 창 (유리 · 600×842): 위쪽 쪽빛 띠, 그 위에 걸친 유리 카드(단축키, 모델 연결, 새 버전 확인), 아래 [저장].
+/// 설정 창 (유리 · 600×842): 위쪽 쪽빛 띠, 그 위에 걸친 유리 카드. 탭 두 개 —
+/// 기본(단축키, 모델 연결, 새 버전 확인)과 말투(AI 정제의 기본 말투, 내 말투). 아래 [저장].
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
     var openGuide: () -> Void = {}
@@ -184,9 +217,13 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 0) {
                 header.padding(.horizontal, 26).padding(.top, 46).frame(height: 118, alignment: .top)
                 VStack(spacing: 18) {
-                    hotKeyCard
-                    connectCard
-                    UpdateCard(updates: updates)
+                    if model.settingsTab == 0 {
+                        hotKeyCard
+                        connectCard
+                        UpdateCard(updates: updates)
+                    } else {
+                        ToneSettings(model: model)
+                    }
                 }
                 .padding(.horizontal, 20)
                 Spacer(minLength: 0)
@@ -206,6 +243,7 @@ struct SettingsView: View {
         HStack(spacing: 12) {
             AppIconView(size: 36).shadow(color: Surface.deep.opacity(0.3), radius: 8, y: 6)
             Text("설정").textRole(.settingsTitle).tracking(-0.2)
+            tabPicker.padding(.leading, 10)
             Spacer()
             HStack(spacing: 7) {
                 Circle().fill(ready ? Color.white : Color.white.opacity(0.4)).frame(width: 8, height: 8)
@@ -218,6 +256,25 @@ struct SettingsView: View {
             .glass(.pill, radius: 17)
             .help(ready ? "단축키를 쓸 수 있어요" : (trusted ? "키를 넣고 키 확인을 눌러 주세요" : "손쉬운 사용 권한이 꺼져 있어요"))
         }
+    }
+
+    private var tabPicker: some View {
+        HStack(spacing: 2) {
+            ForEach(Array(["기본", "말투"].enumerated()), id: \.offset) { i, name in
+                let on = model.settingsTab == i
+                Button { model.settingsTab = i } label: {
+                    Text(name).font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(on ? Theme.accentC : .white)
+                        .frame(width: 56, height: 28)
+                        .background(Capsule().fill(on ? Color.white : .clear))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .glass(.pill, radius: 17)
     }
 
     // MARK: 단축키 카드
@@ -415,6 +472,136 @@ struct SettingsView: View {
             }
             .buttonStyle(PillButtonStyle(height: 42)).keyboardShortcut(.defaultAction)
         }
+    }
+}
+
+// MARK: - 말투
+
+/// 말투마다의 예시. 정해 둔 글이라 요청을 보내지 않습니다.
+enum ToneExample {
+    static let before = "내일 회의 3시로 바꿀수 있어? 자료가 아직 다 안됐어 미안"
+    static func after(_ tone: Tone) -> String? {
+        switch tone {
+        case .basic: return "내일 회의 3시로 바꿀 수 있어? 자료가 아직 다 안 됐어, 미안."
+        case .work: return "내일 회의를 3시로 변경할 수 있을까요? 자료가 아직 준비되지 않았습니다. 죄송합니다."
+        case .friendly: return "혹시 내일 회의 3시로 바꿔 줄 수 있어? 자료가 아직 다 안 됐어, 미안해!"
+        case .short: return "내일 회의 3시 돼? 자료가 아직이야, 미안."
+        case .flirt: return "내일 회의 3시로 바꿀 수 있을까~? 자료가 아직 다 안 됐어, 미안해 🥺"
+        case .mine: return nil
+        }
+    }
+}
+
+/// 말투 고르기 목록. onDeep = 처음 안내의 짙은 바탕 위.
+struct ToneList: View {
+    @ObservedObject var model: SettingsModel
+    var onDeep = false
+
+    var body: some View {
+        VStack(spacing: onDeep ? 4 : 6) {
+            ForEach(Tone.available(custom: model.customTone), id: \.self) { t in
+                let on = model.tone == t
+                Button { model.pickTone(t) } label: {
+                    HStack(spacing: 10) {
+                        Text(t.label).font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(on ? Theme.accentC : (onDeep ? .white : Theme.inkC))
+                            .frame(width: 62, alignment: .leading)
+                        Text(t.summary).font(.system(size: 11.5))
+                            .foregroundStyle(on ? Theme.ink2C : (onDeep ? Color.white.opacity(0.75) : Theme.ink2C))
+                            .lineLimit(1).minimumScaleFactor(0.85)
+                        Spacer(minLength: 0)
+                        if on { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.accentC) }
+                    }
+                    .padding(.horizontal, 12).frame(height: onDeep ? 38 : 36)
+                    .background(RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(on ? Color.white : (onDeep ? Color.white.opacity(0.10) : Color.white.opacity(0.45))))
+                    .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .strokeBorder(on && !onDeep ? Theme.accentC : .clear, lineWidth: 1.5))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+    }
+}
+
+/// 고른 말투의 전·후.
+struct ToneBeforeAfter: View {
+    let tone: Tone
+    let custom: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            box("쓴 글", ToneExample.before, strong: false)
+            box("\(tone.label)", ToneExample.after(tone) ?? "‘\(Style.line(custom))’ 말투로 다듬어요.", strong: true)
+        }
+    }
+
+    private func box(_ title: String, _ text: String, strong: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(strong ? Theme.accentC : Theme.ink2C)
+            Text(text).font(.system(size: 14)).foregroundStyle(strong ? Theme.inkC : Theme.ink2C)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 14).padding(.vertical, 11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .whitePlate(radius: 14, stroke: true)
+    }
+}
+
+/// ‘내 말투’ 한 줄 입력.
+struct CustomToneField: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("이런 말투로:").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Theme.accentC)
+            TextField("", text: Binding(get: { model.customTone }, set: { model.writeCustomTone($0) }),
+                      prompt: Text("예: 담백하게, 끝은 ~요로").foregroundStyle(Theme.ink3C))
+                .textFieldStyle(.plain).font(.system(size: 13)).foregroundStyle(Theme.inkC)
+        }
+        .padding(.horizontal, 12).frame(height: 36)
+        .whitePlate(radius: 11, stroke: true)
+    }
+}
+
+/// 설정 창의 말투 탭.
+struct ToneSettings: View {
+    @ObservedObject var model: SettingsModel
+
+    var body: some View {
+        VStack(spacing: 14) {
+            card("sparkles", "AI 정제의 기본 말투") {
+                Text("단축키를 한 번 더 누르면 이 말투로 다듬어요. 첫 번째 맞춤법 교정은 말투를 바꾸지 않아요.")
+                    .font(.system(size: 12)).foregroundStyle(Theme.ink2C).fixedSize(horizontal: false, vertical: true)
+                ToneList(model: model)
+                ToneBeforeAfter(tone: model.tone, custom: model.customTone)
+            }
+            card("pencil", "내 말투") {
+                CustomToneField(model: model)
+                Text("한 줄을 적으면 ‘내 말투’가 목록과 패널에 생겨요.").font(.system(size: 12)).foregroundStyle(Theme.ink2C)
+            }
+            HStack(spacing: 6) {
+                Image(systemName: "info.circle")
+                Text("패널에서 말투를 바꾸면(← →) 그 글을 다시 보내요. 바꿀 때마다 요청이 한 번 더 나가요.")
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: 12)).foregroundStyle(Theme.ink2C).padding(.horizontal, 6)
+        }
+    }
+
+    private func card<C: View>(_ symbol: String, _ title: String, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 7) {
+                Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(Theme.accentC)
+                Text(title).textRole(.cardTitle)
+            }
+            content()
+        }
+        .padding(.horizontal, 18).padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glass(.onLight, radius: 20)
     }
 }
 

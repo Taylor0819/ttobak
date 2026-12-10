@@ -25,6 +25,7 @@ Terminals are not read: a terminal's input is either empty or the whole screen, 
 
 - Only the text being corrected, the instruction to correct it and the chosen model name go **directly from your Mac** to the provider you chose (OpenAI, Anthropic, Google, Grok or OpenRouter). OpenRouter also receives the app name (`Ttobak`) and this repository's address as headers, which OpenRouter uses to identify the app.
 - There is no Ttobak server in between. The person who made Ttobak cannot see your key or your text.
+- **Changing the tone of the AI rewrite** (chips or ← →, from the release after 1.2.2) sends the same text again, with the instruction for that tone. If you wrote your own tone (**내 말투**), that line is sent along with the instruction.
 - **키 확인 (Check key)** in the setup sends the two-character word "확인".
 - Opening the model list asks the chosen provider which models your key can use (no text is sent).
 - At launch (unless it checked within the last 10 minutes) and once a day while running, Ttobak asks GitHub for the latest release number: one `GET https://api.github.com/repos/Taylor0819/ttobak/releases/latest` with no token, no text, no key and no identifier; the `User-Agent` is just `Ttobak`. As with any web request, GitHub sees your IP address. Turn it off with **설정 → 새 버전 확인**. See [`Sources/TtobakCore/UpdateCheck.swift`](../Sources/TtobakCore/UpdateCheck.swift).
@@ -55,6 +56,7 @@ macOS의 손쉬운 사용 권한은 넓은 권한입니다. 이 권한을 받은
 
 - 고칠 글, 고치라는 지시문, 고른 모델 이름만 **이 맥에서 고른 곳(OpenAI·Anthropic·Google·Grok·OpenRouter 중 하나)으로 바로** 갑니다. OpenRouter에는 앱 이름(`Ttobak`)과 이 저장소 주소가 머리글로 함께 갑니다(OpenRouter가 앱을 구분하는 용도).
 - 중간에 또박 서버는 없습니다. 또박을 만든 사람은 키도 글도 볼 수 없습니다.
+- **AI 정제의 말투를 바꾸면**(칩이나 ← →, 1.2.2 다음 버전부터) 같은 글을 그 말투의 지시와 함께 다시 보냅니다. **내 말투**를 적었다면 그 한 줄도 지시에 담겨 갑니다.
 - 처음 안내의 **키 확인**은 "확인" 두 글자를 보냅니다.
 - 모델 목록을 열면 고른 회사에 이 키로 쓸 수 있는 모델을 물어봅니다(글은 보내지 않습니다).
 - 앱을 켤 때(10분 안에 확인했으면 건너뜀)와 켜져 있는 동안 하루 한 번 GitHub에 최신 버전 번호를 묻습니다. `GET https://api.github.com/repos/Taylor0819/ttobak/releases/latest` 한 번이고, 토큰·글·키·식별자는 보내지 않으며 `User-Agent`는 `Ttobak`뿐입니다. 모든 웹 요청처럼 GitHub에는 IP 주소가 보입니다. **설정 → 새 버전 확인**에서 끌 수 있습니다. 코드는 [`Sources/TtobakCore/UpdateCheck.swift`](../Sources/TtobakCore/UpdateCheck.swift)에 있습니다.

@@ -154,14 +154,14 @@ public final class LLMClient: @unchecked Sendable {
     }
 
     /// onPartial을 주면 스트리밍으로 받고, 지금까지 받은 글 전체를 그때그때 알려 줍니다.
-    public func complete(mode: Mode, text: String, config: ProviderConfig,
+    public func complete(mode: Mode, text: String, config: ProviderConfig, style: Style = Style(),
                          onPartial: (@Sendable (String) -> Void)? = nil) async throws -> String {
         guard !config.apiKey.isEmpty else { throw LLMError("설정에서 키를 먼저 넣어 주세요.") }
         let memo = "\(config.provider.rawValue)|\(config.model)"
         let efforts = config.provider.efforts
         var i = lock.withLock { effortIndex[memo] ?? 0 }
         while i < efforts.count {
-            let request = try makeRequest(mode: mode, text: text, config: config, effort: efforts[i], stream: onPartial != nil)
+            let request = try makeRequest(mode: mode, text: text, config: config, effort: efforts[i], stream: onPartial != nil, style: style)
             let status: Int
             let data: Data
             do {
@@ -234,7 +234,7 @@ public final class LLMClient: @unchecked Sendable {
         }
     }
 
-    func makeRequest(mode: Mode, text: String, config: ProviderConfig, effort: String?, stream: Bool) throws -> URLRequest {
+    func makeRequest(mode: Mode, text: String, config: ProviderConfig, effort: String?, stream: Bool, style: Style = Style()) throws -> URLRequest {
         let anthropic = config.provider == .anthropic
         var req = URLRequest(url: config.baseURL.appendingPathComponent(anthropic ? "messages" : "chat/completions"))
         req.httpMethod = "POST"
@@ -244,7 +244,7 @@ public final class LLMClient: @unchecked Sendable {
         if anthropic {
             req.setValue(config.apiKey, forHTTPHeaderField: "x-api-key")
             req.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
-            body["system"] = Prompts.system(for: mode)
+            body["system"] = Prompts.system(for: mode, style: style)
             body["messages"] = [["role": "user", "content": Prompts.user(text)]]
             body["max_tokens"] = effort == "small" ? 8192 : 64000
             if effort == "off" { body["thinking"] = ["type": "disabled"] }
@@ -255,7 +255,7 @@ public final class LLMClient: @unchecked Sendable {
                 req.setValue(appTitle, forHTTPHeaderField: "X-Title")
             }
             body["messages"] = [
-                ["role": "system", "content": Prompts.system(for: mode)],
+                ["role": "system", "content": Prompts.system(for: mode, style: style)],
                 ["role": "user", "content": Prompts.user(text)],
             ]
             if let effort {

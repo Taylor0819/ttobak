@@ -239,6 +239,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let actions: [String: () -> Void] = [
             "ttobak.debug.hotkey": { [weak self] in self?.coordinator.hotKeyPressed() },
             "ttobak.debug.apply": { [weak self] in self?.coordinator.applyShowing() },
+            "ttobak.debug.tonenext": { [weak self] in self?.coordinator.stepTone(1) },
+            "ttobak.debug.toneprev": { [weak self] in self?.coordinator.stepTone(-1) },
             "ttobak.debug.dismiss": { [weak self] in self?.coordinator.dismiss() },
             "ttobak.debug.state": { [weak self] in self.map { $0.coordinator.log("state " + $0.coordinator.debugState) } },
             "ttobak.debug.settings": { [weak self] in self?.openSettings() },
@@ -250,7 +252,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             },
             "ttobak.debug.next": { [weak self] in
                 guard let m = self?.settingsModel else { return }
-                m.onboardingStep = (m.onboardingStep + 1) % 5
+                m.onboardingStep = (m.onboardingStep + 1) % 6
             },
             "ttobak.debug.snapshot": { [weak self] in self?.snapshotWindows() },
         ]

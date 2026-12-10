@@ -105,6 +105,37 @@ private func hstack(_ views: [NSView], spacing: CGFloat, align: NSLayoutConstrai
     return s
 }
 
+/// 패널 위의 말투 칩 하나. 채워진 것이 지금 말투.
+private final class ChipButton: NSButton {
+    private var onClick: () -> Void = {}
+    convenience init(_ title: String, on: Bool, onClick: @escaping () -> Void) {
+        self.init(frame: .zero)
+        isBordered = false
+        wantsLayer = true
+        layer?.cornerRadius = 11
+        layer?.backgroundColor = (on ? Theme.accent : Theme.accentWash).cgColor
+        attributedTitle = NSAttributedString(string: title, attributes: [
+            .font: NSFont.systemFont(ofSize: 11.5, weight: on ? .semibold : .medium),
+            .foregroundColor: on ? NSColor.white : Theme.ink2])
+        target = self
+        action = #selector(clicked)
+        self.onClick = onClick
+        setAccessibilityLabel(on ? "\(title), 선택됨" : title)
+        translatesAutoresizingMaskIntoConstraints = false
+        heightAnchor.constraint(equalToConstant: 22).isActive = true
+        widthAnchor.constraint(equalToConstant: ceil(attributedTitle.size().width) + 18).isActive = true
+    }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    @objc private func clicked() { onClick() }
+}
+
+/// AI 정제 쪽에 보이는 말투 줄의 상태.
+struct ToneBar: Equatable {
+    var tones: [Tone]
+    var selected: Tone
+    var isDefault: Bool      // 지금 말투가 기본값인지 (아니면 ‘기본으로’가 보임)
+}
+
 // MARK: - 패널 내용 (실제 패널·처음 안내 데모·미리보기가 함께 씀)
 
 enum PanelContent {
@@ -138,13 +169,17 @@ final class PanelCard: NSView {
     var expanded = false
     var expandedSize = CGSize(width: 760, height: 640)
     var onToggleExpand: () -> Void = {}
+    /// nil이면 말투 줄이 없습니다 (처음 안내의 데모).
+    var toneBar: ToneBar?
+    var onPickTone: (Tone) -> Void = { _ in }
+    var onMakeDefault: () -> Void = {}
     var width: CGFloat { expanded ? expandedSize.width : Theme.panelWidth }
     private var maxBodyHeight: CGFloat { expanded ? max(Theme.panelMaxBodyHeight, expandedSize.height - 90) : Theme.panelMaxBodyHeight }
     private var inner: CGFloat { width - 2 * Theme.panelBodyInsetX }
     private var widthConstraint: NSLayoutConstraint!
     private var overflowing = false
     /// 스트리밍 중인 본문. 글자가 올 때마다 카드를 새로 그리지 않고 여기만 바꿉니다.
-    private var live: (mode: Mode, view: NSTextView, height: NSLayoutConstraint, width: CGFloat)?
+    private var live: (mode: Mode, view: NSTextView, height: NSLayoutConstraint, width: CGFloat, bar: ToneBar?)?
 
     init() {
         super.init(frame: NSRect(x: 0, y: 0, width: Theme.panelWidth, height: 120))
@@ -174,7 +209,7 @@ final class PanelCard: NSView {
 
 
     func render(_ content: PanelContent) {
-        if case .streaming(let m, let text) = content, let live, live.mode == m, live.width == width {
+        if case .streaming(let m, let text) = content, let live, live.mode == m, live.width == width, live.bar == toneBar {
             update(live.view, live.height, with: text)
             layoutSubtreeIfNeeded()
             return
@@ -205,17 +240,26 @@ final class PanelCard: NSView {
             headRow = hstack([segment], spacing: 6)
         } else {
             let next = (mode ?? .correct).other
-            let sw = hstack([KeyCapView(hotKeyText), label("\(next.label)로", font: Theme.switchFont, color: Theme.ink2)], spacing: 5)
+            let sw = hstack([KeyCapView(hotKeyText),
+                             label(next == .correct ? "맞춤법으로" : "AI 정제로", font: Theme.switchFont, color: Theme.ink2)], spacing: 5)
             switch content {
             case .loading, .streaming: sw.alphaValue = 0.4       // 요청 중에는 단축키를 받지 않음
             default: break
             }
             let spacer = NSView()
             spacer.setContentHuggingPriority(.init(1), for: .horizontal)
-            headRow = hstack([segment, spacer, sw], spacing: 6)
+            var right: [NSView] = [sw]
+            if mode == .refine, toneBar != nil {
+                let arrows = hstack([KeyCapView("←"), KeyCapView("→"),
+                                     label("말투", font: Theme.switchFont, color: Theme.ink2)], spacing: 4)
+                let gap = NSView(); gap.widthAnchor.constraint(equalToConstant: 6).isActive = true
+                right = [arrows, gap, sw]
+            }
+            headRow = hstack([segment, spacer] + right, spacing: 6)
         }
         add(headRow, to: head, insets: NSEdgeInsets(top: 10, left: 12, bottom: 4, right: 12))
         append(head)
+        if mode == .refine, let toneBar { append(toneRow(toneBar)) }
 
         // 본문 + 아랫줄 상태
         var status = ""
@@ -229,7 +273,7 @@ final class PanelCard: NSView {
         case .streaming(let m, let text):
             let (view, tv, height) = textBody(streamingText(text))
             append(view)
-            live = (m, tv, height, width)
+            live = (m, tv, height, width, toneBar)
             update(tv, height, with: text)
             status = m == .correct ? "고치는 중…" : "다듬는 중…"
             spinning = true
@@ -259,6 +303,18 @@ final class PanelCard: NSView {
         if case .result = content { canExpand = expanded || overflowing }
         append(foot(status: status, spinning: spinning, showTab: showTab, canExpand: canExpand))
         layoutSubtreeIfNeeded()
+    }
+
+    private func toneRow(_ bar: ToneBar) -> NSView {
+        var views: [NSView] = bar.tones.map { t in ChipButton(t.label, on: t == bar.selected) { [weak self] in self?.onPickTone(t) } }
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(.init(1), for: .horizontal)
+        views.append(spacer)
+        if !bar.isDefault { views.append(LinkButton("기본으로") { [weak self] in self?.onMakeDefault() }) }
+        let row = hstack(views, spacing: 4)
+        let box = NSView()
+        add(row, to: box, insets: NSEdgeInsets(top: 4, left: 12, bottom: 4, right: 12))
+        return box
     }
 
     private func append(_ v: NSView) {
@@ -490,6 +546,9 @@ final class Panel {
     private var anchor: (field: CGRect?, caret: CGRect?, mouse: CGPoint) = (nil, nil, .zero)
     private var shown: PanelContent?
     var hotKeyText = "⌃⌥K"
+    var toneBar: ToneBar?
+    var onPickTone: (Tone) -> Void = { _ in }
+    var onMakeDefault: () -> Void = {}
     /// 화면 밖에 그리기 (스냅숏 전용).
     var offscreen = false
 
@@ -511,6 +570,8 @@ final class Panel {
         panel.appearance = NSAppearance(named: .aqua)
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         panel.contentView = card
+        card.onPickTone = { [weak self] t in self?.onPickTone(t) }
+        card.onMakeDefault = { [weak self] in self?.onMakeDefault() }
         card.onToggleExpand = { [weak self] in
             guard let self, let content = self.shown else { return }
             self.card.expanded.toggle()
@@ -532,9 +593,13 @@ final class Panel {
         panel.orderOut(nil)
     }
 
+    /// 말투 줄만 바뀌었을 때 지금 내용을 다시 그립니다.
+    func refresh() { if let shown { show(shown) } }
+
     func show(_ content: Content) {
         shown = content
         card.hotKeyText = hotKeyText
+        card.toneBar = toneBar
         let screen = anchorScreen.visibleFrame
         card.expandedSize = CGSize(width: min(760, screen.width - 40), height: min(720, screen.height - 40))
         card.render(content)

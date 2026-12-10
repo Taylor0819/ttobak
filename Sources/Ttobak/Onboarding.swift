@@ -221,7 +221,7 @@ struct OnboardingView: View {
     @State private var phase = 0                     // 2·4단계 그림의 반복 장면
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     private let phaseTimer = Timer.publish(every: 1.4, on: .main, in: .common).autoconnect()
-    private let count = 5
+    private let count = 6
 
     private var step: Int { model.onboardingStep }
     private var trusted: Bool { trustedOverride ?? trustedLive }
@@ -348,6 +348,7 @@ struct OnboardingView: View {
             return removal == .done ? "지웠어요. 이제 다시 켜 주세요" : "업데이트하면 권한을 다시 줘야 해요"
         case 2: return "어떤 AI로 고칠까요?"
         case 3: return "글은 이렇게 가요"
+        case 4: return "AI 정제는 어떤 말투로?"
         default: return allGood ? (triedSet.contains("apply") ? "잘했어요. 이제 어디서든요" : "준비됐어요. 직접 해 보세요") : "거의 다 됐어요"
         }
     }
@@ -361,6 +362,7 @@ struct OnboardingView: View {
             return "다른 앱의 입력창을 읽고 고친 글을 넣으려면 필요해요. 단축키를 누를 때만 읽어요."
         case 2: return "키는 이 맥의 키체인에만 저장돼요. \(Brand.name) 서버는 없어요."
         case 3: return "단축키를 누를 때만 읽어요. 평소 타이핑은 읽지도 보내지도 않아요."
+        case 4: return "한 번 더 누를 때 쓸 말투를 골라요. 패널에서 ← →로 그때그때 바꿀 수도 있어요."
         default:
             return allGood ? "오른쪽 글을 클릭하고 \(model.hotKey.display)를 눌러 보세요. Tab으로 넣으면 끝이에요."
                            : "끝나지 않은 단계를 마치면 단축키가 동작해요. ‘나중에 마저 하기’로 닫아도 다음에 여기서 다시 열려요."
@@ -375,6 +377,7 @@ struct OnboardingView: View {
                 if needsRemoval || (stale && removal == .failed) { removalRows } else { permissionRows }
             case 2: connectRows
             case 3: securityRows
+            case 4: ToneList(model: model, onDeep: true)
             default: tryRows
             }
         }
@@ -390,6 +393,7 @@ struct OnboardingView: View {
                 if needsRemoval || (stale && removal == .failed) { removalStage } else { permissionStage }
             case 2: connectStage
             case 3: securityStage
+            case 4: toneStage
             default: tryStage
             }
         }
@@ -772,7 +776,22 @@ struct OnboardingView: View {
         .whitePlate(radius: 18, floating: true)
     }
 
-    // MARK: 5. 써 보기
+    // MARK: 5. 말투
+
+    private var toneStage: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ToneBeforeAfter(tone: model.tone, custom: model.customTone)
+                .animation(motion, value: model.tone)
+            Spacer(minLength: 0)
+            Text("원하는 말투가 없으면 직접 적어도 돼요.").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.85))
+            CustomToneField(model: model)
+            Text("예시는 미리 적어 둔 글이라, 지금은 아무것도 보내지 않아요.")
+                .font(.system(size: 12)).foregroundStyle(.white.opacity(0.7))
+        }
+        .padding(22)
+    }
+
+    // MARK: 6. 써 보기
 
     private var tryRows: some View {
         VStack(alignment: .leading, spacing: 6) {

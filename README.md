@@ -40,6 +40,8 @@ The pictures show the app's Korean interface.
 
 Long text appears as it is being written. When it doesn't fit, **크게 보기** (Expand) opens a large view in the middle of the screen.
 
+**Tones** (from the release after 1.2.2): while the AI rewrite is showing, pick a tone with the chips or the ← → keys: **기본** (as it is, the default), **회사** (polite business Korean), **친근하게** (warmer), **짧게** (shorter), **썸톡** (playful), or **내 말투**, one line you write yourself in Settings. **Changing the tone sends the text again**, one more request each time; going back to a tone you have already seen does not. The spelling correction never changes your tone. Set the default in setup or **Settings → 말투**, or click **기본으로** in the panel.
+
 **3. Tab puts it in, Esc closes.** Whichever version is showing goes into the field. Tab and Esc are only taken over while the panel is open.
 
 If there is nothing to fix, it says so.
@@ -64,13 +66,14 @@ cd ttobak
 
 The app belongs in **/Applications**, so that Spotlight and Launchpad find it. `--install` copies it there; without it the app is only in `build/`.
 
-On first launch a setup window opens, in five steps:
+On first launch a setup window opens, in six steps (five up to 1.2.2, without the tone step):
 
 1. **How to use**: a moving example and the current hotkey. You can **change the hotkey** here.
 2. **Accessibility permission**: click **권한 설정 열기** (Open settings), then switch on **또박** in System Settings → Privacy & Security → **Accessibility**. If it is not listed, add 또박.app with `+`.
 3. **Connect a model**: enter an API key (OpenAI, Anthropic, Google or Grok) or sign in with OpenRouter, then **키 확인** (Check key).
 4. **Security**: shows once more what goes where.
-5. **Try it**: press the hotkey in a field that has mistakes in it.
+5. **Tone**: pick the tone for the AI rewrite, with a before/after example (nothing is sent).
+6. **Try it**: press the hotkey in a field that has mistakes in it.
 
 <p align="center"><img src="docs/images/onboarding-1.png" width="640" alt="Setup step 1: a moving example with the real panel"></p>
 
@@ -228,6 +231,8 @@ ChatGPT 창에 글을 붙여 넣고 "맞춤법 봐줘"라고 할 필요가 없�
 
 글이 길면 만들어지는 대로 바로바로 보여 주고, 패널에 다 안 들어가면 **크게 보기**로 화면 가운데에 크게 펼칠 수 있습니다.
 
+**말투** (1.2.2 다음 버전부터): AI 정제가 보일 때 칩이나 ← → 키로 말투를 고릅니다. **기본**(지금 말투 그대로, 처음 설정), **회사**(정중한 존댓말), **친근하게**, **짧게**, **썸톡**, 그리고 설정에 한 줄로 적는 **내 말투**. **말투를 바꾸면 글을 다시 보내므로** 요청이 한 번 더 나갑니다. 이미 본 말투로 돌아가면 다시 보내지 않습니다. 맞춤법 교정은 말투를 바꾸지 않습니다. 기본값은 처음 안내나 **설정 → 말투**에서 정하거나, 패널의 **기본으로**를 누릅니다.
+
 **3. Tab으로 넣기, Esc로 닫기**: 지금 보이는 쪽이 입력창에 들어갑니다. Tab과 Esc는 패널이 떠 있을 때만 가로챕니다.
 
 고칠 곳이 없으면 그렇게 알려 줍니다.
@@ -250,13 +255,14 @@ cd ttobak
 
 앱은 **/Applications**(응용 프로그램)에 있어야 Spotlight와 Launchpad에서 찾을 수 있습니다. `--install`이 그곳으로 옮겨 줍니다. 빼면 `build/`에만 있습니다.
 
-처음 실행하면 안내 창이 열립니다. 다섯 단계입니다.
+처음 실행하면 안내 창이 열립니다. 여섯 단계입니다(1.2.2까지는 말투 단계가 없는 다섯 단계).
 
 1. **사용 방법**: 움직이는 예시와 지금 단축키. 여기서 **단축키 바꾸기**도 됩니다.
 2. **손쉬운 사용 권한**: **권한 설정 열기**를 누르고 시스템 설정 → 개인정보 보호 및 보안 → **손쉬운 사용**에서 **또박**을 켭니다. 목록에 없으면 `+`로 또박.app을 추가합니다.
 3. **모델 연결**: API 키(OpenAI·Anthropic·Google·Grok)를 넣거나 OpenRouter로 로그인한 뒤 **키 확인**.
 4. **보안**: 무엇이 어디로 가는지 한 번 더 보여 줍니다.
-5. **써 보기**: 틀린 글이 들어 있는 칸에서 직접 눌러 봅니다.
+5. **말투**: AI 정제에 쓸 말투를 전·후 예시를 보며 고릅니다(아무것도 보내지 않습니다).
+6. **써 보기**: 틀린 글이 들어 있는 칸에서 직접 눌러 봅니다.
 
 메뉴바의 또박 아이콘에서 **설정…**과 **처음 안내…**를 언제든 다시 열 수 있습니다. 권한이나 키가 아직 없으면 아이콘의 커서가 흐리게 보이고, 메뉴 맨 위에 "준비 안 됨"이라고 나옵니다.
 
