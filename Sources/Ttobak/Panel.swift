@@ -287,8 +287,11 @@ final class PanelCard: NSView {
                 append(padded(row, NSEdgeInsets(top: 8, left: Theme.panelBodyInsetX, bottom: 14, right: Theme.panelBodyInsetX)))
                 status = m == .correct ? "맞춤법·띄어쓰기 모두 맞음" : ""
             } else {
-                append(textBody(render(ops, showDeletions: m == .correct)).view)
-                status = m == .correct ? "\(changes)곳 고침" : "다듬은 글"
+                // 말투를 바꾼 글은 거의 새로 쓴 글이라, 바뀐 곳을 표시하면 조각조각이 됩니다. 그대로 보여 줍니다.
+                let tone = m == .refine ? toneBar?.selected : nil
+                let rewritten = tone.map { $0 != .basic } ?? false
+                append(textBody(rewritten ? streamingText(result) : render(ops, showDeletions: m == .correct)).view)
+                status = m == .correct ? "\(changes)곳 고침" : (rewritten ? "\(tone!.label) 말투로 다시 쓴 글" : "다듬은 글")
                 showTab = true
             }
         case .message(let text, let error, _):

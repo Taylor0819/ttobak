@@ -40,7 +40,7 @@ The pictures show the app's Korean interface.
 
 Long text appears as it is being written. When it doesn't fit, **크게 보기** (Expand) opens a large view in the middle of the screen.
 
-**Tones** (since 1.3.0): while the AI rewrite is showing, pick a tone with the chips or the ← → keys: **기본** (as it is, the default), **회사** (polite business Korean), **친근하게** (warmer), **짧게** (shorter), **썸톡** (playful), or **내 말투**, one line you write yourself in Settings. **Changing the tone sends the text again**, one more request each time; going back to a tone you have already seen does not. The spelling correction never changes your tone. Set the default in setup or **Settings → 말투**, or click **기본으로** in the panel.
+**Tones** (since 1.3.0): while the AI rewrite is showing, pick a tone with the chips or the ← → keys: **기본** (as it is, the default), **회사** (polite business Korean), **친근하게** (warmer), **짧게** (shorter), **썸톡** (for someone you like: blunt or hurt lines become gentle, indirect ones), or **내 말투**, one line you write yourself in Settings. **Changing the tone sends the text again**, one more request each time; going back to a tone you have already seen does not. The spelling correction never changes your tone. Set the default in setup or **Settings → 말투**, or click **기본으로** in the panel.
 
 <p align="center"><img src="docs/images/tones.png" width="504" alt="AI rewrite panel with tone chips, the business tone selected"></p>
 

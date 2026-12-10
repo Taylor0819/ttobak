@@ -27,7 +27,9 @@ enum Gallery {
             ("panel-2-correct", { panel.showResult(.correct, source: src, result: fixed, hotKey: hk, otherReady: false) }),
             ("panel-3-refine", { panel.toneBar = bar(.basic); panel.showResult(.refine, source: src, result: refined, hotKey: hk, otherReady: true) }),
             ("tone-1-work", { panel.toneBar = bar(.work, isDefault: false)
-                              panel.showResult(.refine, source: src, result: "안녕하세요. 오늘 날씨가 좋네요. 회의는 3시에 시작하겠습니다.", hotKey: hk, otherReady: true) }),
+                              panel.showResult(.refine, source: src, result: "안녕하세요. 오늘은 날씨가 참 좋네요. 회의는 3시에 시작할 예정이니 참고 부탁드립니다.", hotKey: hk, otherReady: true) }),
+            ("tone-0-flirt", { panel.toneBar = bar(.flirt, isDefault: false)
+                               panel.showResult(.refine, source: Tone.flirt.examples[0].before, result: Tone.flirt.examples[0].after, hotKey: hk, otherReady: true) }),
             ("tone-2-loading", { panel.toneBar = bar(.short, isDefault: false); panel.showLoading(.refine, hotKey: hk) }),
             ("tone-3-mine", { panel.toneBar = bar(.mine, custom: "담백하게")
                               panel.showResult(.refine, source: src, result: "안녕하세요. 날씨 좋네요. 회의는 3시에 시작해요.", hotKey: hk, otherReady: true) }),

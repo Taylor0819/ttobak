@@ -479,14 +479,17 @@ struct SettingsView: View {
 
 /// 말투마다의 예시. 정해 둔 글이라 요청을 보내지 않습니다.
 enum ToneExample {
-    static let before = "내일 회의 3시로 바꿀수 있어? 자료가 아직 다 안됐어 미안"
+    static func before(_ tone: Tone) -> String {
+        // 썸톡은 날 선 말을 어떻게 돌려 말하는지 보여 줍니다.
+        tone == .flirt ? "너 진짜 왜 이렇게 못됐어? 내 말 이해 못 해??" : "내일 회의 3시로 바꿀수 있어? 자료가 아직 다 안됐어 미안"
+    }
     static func after(_ tone: Tone) -> String? {
         switch tone {
         case .basic: return "내일 회의 3시로 바꿀 수 있어? 자료가 아직 다 안 됐어, 미안."
         case .work: return "내일 회의를 3시로 변경할 수 있을까요? 자료가 아직 준비되지 않았습니다. 죄송합니다."
-        case .friendly: return "혹시 내일 회의 3시로 바꿔 줄 수 있어? 자료가 아직 다 안 됐어, 미안해!"
+        case .friendly: return "혹시 내일 회의 3시로 바꿔 줄 수 있어? 자료가 아직 덜 돼서 그래, 미안하고 고마워~"
         case .short: return "내일 회의 3시 돼? 자료가 아직이야, 미안."
-        case .flirt: return "내일 회의 3시로 바꿀 수 있을까~? 자료가 아직 다 안 됐어, 미안해 🥺"
+        case .flirt: return "내 마음이 잘 전달이 안 된 것 같아서 조금 서운했어 ㅠㅠ 우리 다시 얘기해 볼 수 있을까?"
         case .mine: return nil
         }
     }
@@ -533,7 +536,7 @@ struct ToneBeforeAfter: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            box("쓴 글", ToneExample.before, strong: false)
+            box("쓴 글", ToneExample.before(tone), strong: false)
             box("\(tone.label)", ToneExample.after(tone) ?? "‘\(Style.line(custom))’ 말투로 다듬어요.", strong: true)
         }
     }
