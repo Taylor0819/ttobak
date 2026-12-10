@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import TtobakCore
 
-/// 새 버전이 있는지 하루에 한 번까지 GitHub에 확인합니다. 알려 주기만 하고, 팝업은 띄우지 않습니다.
+/// 새 버전이 있는지 켤 때와 하루 몇 번 GitHub에 확인합니다. 알려 주기만 하고, 저절로 받지 않습니다.
 final class Updates: ObservableObject {
     static let shared = Updates()
     static let permissionNote = "업데이트한 뒤에는 손쉬운 사용 권한을 다시 켜야 해요."
@@ -40,18 +40,23 @@ final class Updates: ObservableObject {
         defaults?.set(on, forKey: "updateCheck")
         manual = .idle
         if on {
-            checkIfDue()
+            checkIfDue(atLaunch: true)
         } else {
             available = nil
             defaults?.removeObject(forKey: "updateLatest")
         }
     }
 
-    /// 켤 때와 그 뒤 한 시간마다 부릅니다. 하루가 지났을 때만 실제로 묻고, 실패는 조용히 넘깁니다.
-    func checkIfDue() {
+    /// 켤 때, 그리고 켜져 있는 동안 주기적으로 부릅니다. 때가 됐을 때만 실제로 묻고, 실패는 조용히 넘깁니다.
+    /// `then`은 묻지 않았든, 답을 받았든, 실패했든 끝나면 한 번 불립니다.
+    func checkIfDue(atLaunch: Bool, then: @escaping () -> Void = {}) {
         guard enabled, let defaults,
-              UpdateCheck.isDue(last: defaults.object(forKey: "updateLastCheck") as? Date, now: Date()) else { return }
-        Task { @MainActor in await self.fetch(manual: false) }
+              UpdateCheck.isDue(last: defaults.object(forKey: "updateLastCheck") as? Date, now: Date(), atLaunch: atLaunch)
+        else { then(); return }
+        Task { @MainActor in
+            await self.fetch(manual: false)
+            then()
+        }
     }
 
     func checkNow() {
@@ -63,7 +68,7 @@ final class Updates: ObservableObject {
     func openDownloadPage() { NSWorkspace.shared.open(UpdateCheck.downloadPage) }
 
     @MainActor private func fetch(manual asked: Bool) async {
-        defaults?.set(Date(), forKey: "updateLastCheck")    // 실패해도 하루 안에는 저절로 다시 묻지 않음
+        defaults?.set(Date(), forKey: "updateLastCheck")    // 실패해도 곧바로 다시 묻지 않음
         do {
             let latest = try await UpdateCheck.latestVersion(session: session)
             guard asked || enabled else { return }          // 묻는 사이에 꺼졌으면 버림
@@ -110,7 +115,7 @@ struct UpdateCard: View {
             Text("새 버전 확인").font(.system(size: 13)).foregroundStyle(Theme.ink2C)
         }
         .toggleStyle(.switch).controlSize(.mini)
-        .help("하루에 한 번 GitHub에 새 버전이 있는지 물어봐요. 글과 키는 보내지 않아요.")
+        .help("앱을 켤 때와 하루 몇 번 GitHub에 새 버전이 있는지 물어봐요. 글과 키는 보내지 않아요.")
     }
 
     private var result: String {
@@ -120,5 +125,77 @@ struct UpdateCard: View {
         case .latest: return "최신이에요"
         case .failed: return "확인 못 했어요"
         }
+    }
+}
+
+/// 새 버전 안내 창: 화면 오른쪽 위에 작게. 포커스를 가져가지 않아 쓰던 글은 그대로입니다.
+/// 같은 버전은 한 번 켠 동안 한 번만 보여 줍니다.
+final class UpdateBanner {
+    private var window: NSPanel?
+    private var shown: Set<String> = []
+
+    func show(_ version: String) {
+        guard !shown.contains(version) else { return }
+        shown.insert(version)
+        close()
+        let view = UpdateBannerView(version: version,
+                                    get: { [weak self] in self?.close(); Updates.shared.openDownloadPage() },
+                                    later: { [weak self] in self?.close() })
+        let host = FirstClickHostingView(rootView: view)
+        let size = host.fittingSize
+        let p = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel],
+                        backing: .buffered, defer: false)
+        p.contentView = host
+        p.level = .floating
+        p.isOpaque = false
+        p.backgroundColor = .clear
+        p.hasShadow = true
+        p.isReleasedWhenClosed = false
+        p.hidesOnDeactivate = false
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        if let area = NSScreen.main?.visibleFrame {
+            p.setFrameOrigin(NSPoint(x: area.maxX - size.width - 16, y: area.maxY - size.height - 12))
+        }
+        p.orderFrontRegardless()
+        window = p
+    }
+
+    /// 교정 패널이 뜰 때도 부릅니다. 안내가 그 위를 가리지 않게.
+    func close() {
+        window?.orderOut(nil)
+        window = nil
+    }
+}
+
+/// 다른 앱을 쓰는 중에도 첫 클릭이 바로 버튼에 닿게.
+private final class FirstClickHostingView<V: View>: NSHostingView<V> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+struct UpdateBannerView: View {
+    let version: String
+    let get: () -> Void
+    let later: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                AppIconView(size: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(UpdateCheck.headline(version)).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.inkC)
+                    Text(Updates.permissionNote).font(.system(size: 11.5)).foregroundStyle(Theme.ink2C)
+                }
+            }
+            HStack(spacing: 8) {
+                Spacer()
+                Button("나중에", action: later).buttonStyle(CapsuleSecondaryStyle())
+                Button("지금 받기", action: get).buttonStyle(CapsulePrimaryStyle(height: 30))
+            }
+        }
+        .padding(14)
+        .frame(width: 320)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.white))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Surface.hairline, lineWidth: 1))
+        .environment(\.colorScheme, .light)
     }
 }

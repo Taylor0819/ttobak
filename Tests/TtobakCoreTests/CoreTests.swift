@@ -313,14 +313,30 @@ final class UpdateCheckTests: XCTestCase {
         }
     }
 
-    func testOnceADay() {
+    func testChecksAtEveryLaunchUnlessItJustDid() {
         let now = Date(timeIntervalSince1970: 2_000_000_000)
-        XCTAssertTrue(UpdateCheck.isDue(last: nil, now: now))
-        XCTAssertFalse(UpdateCheck.isDue(last: now, now: now))
-        XCTAssertFalse(UpdateCheck.isDue(last: now.addingTimeInterval(-86_399), now: now))
-        XCTAssertTrue(UpdateCheck.isDue(last: now.addingTimeInterval(-86_400), now: now))
-        // 맥의 시계를 뒤로 돌려 마지막 확인이 미래가 되어도 영영 멈추지 않습니다.
-        XCTAssertTrue(UpdateCheck.isDue(last: now.addingTimeInterval(3 * 86_400), now: now))
+        func due(_ ago: TimeInterval) -> Bool { UpdateCheck.isDue(last: now.addingTimeInterval(-ago), now: now, atLaunch: true) }
+        XCTAssertTrue(UpdateCheck.isDue(last: nil, now: now, atLaunch: true))
+        XCTAssertFalse(due(0))
+        XCTAssertFalse(due(10 * 60 - 1))
+        XCTAssertTrue(due(10 * 60))
+        XCTAssertTrue(due(60 * 60))          // 방금 나온 수정이 하루 늦게 닿지 않게
+    }
+
+    func testChecksEverySixHoursWhileRunning() {
+        let now = Date(timeIntervalSince1970: 2_000_000_000)
+        func due(_ ago: TimeInterval) -> Bool { UpdateCheck.isDue(last: now.addingTimeInterval(-ago), now: now, atLaunch: false) }
+        XCTAssertTrue(UpdateCheck.isDue(last: nil, now: now, atLaunch: false))
+        XCTAssertFalse(due(10 * 60))
+        XCTAssertFalse(due(6 * 60 * 60 - 1))
+        XCTAssertTrue(due(6 * 60 * 60))
+    }
+
+    /// 맥의 시계를 뒤로 돌려 마지막 확인이 미래가 되어도 영영 멈추지 않습니다.
+    func testClockMovedBack() {
+        let now = Date(timeIntervalSince1970: 2_000_000_000)
+        XCTAssertTrue(UpdateCheck.isDue(last: now.addingTimeInterval(3 * 86_400), now: now, atLaunch: false))
+        XCTAssertTrue(UpdateCheck.isDue(last: now.addingTimeInterval(60), now: now, atLaunch: true))
     }
 
     func testHeadlineParticle() {

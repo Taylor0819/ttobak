@@ -18,6 +18,8 @@ final class Coordinator {
     private var lastStreamDraw = Date.distantPast
 
     var onNeedsPermission: (() -> Void)?
+    var onHotKey: (() -> Void)?
+    var isPanelVisible: Bool { panel.isVisible }
 
     init() {
         // 다른 앱으로 바꾸거나, 패널 밖을 클릭하거나, 계속 타이핑하면 닫습니다.
@@ -43,6 +45,7 @@ final class Coordinator {
     // MARK: 단축키
 
     func hotKeyPressed() {
+        onHotKey?()
         if panel.isVisible, let s = session, AXField.isStillFocused(s) {
             if loading != nil { return }          // 요청 중에는 무시
             switchMode()

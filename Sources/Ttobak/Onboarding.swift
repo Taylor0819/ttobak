@@ -644,7 +644,7 @@ struct OnboardingView: View {
             .padding(.horizontal, 6)
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "arrow.down.circle").font(.system(size: 12))
-                Text("새 버전이 있는지 하루 한 번 GitHub에 확인해요. 글과 키는 보내지 않고, 설정에서 끌 수 있어요.")
+                Text("새 버전이 있는지 앱을 켤 때와 하루 몇 번 GitHub에 확인해요. 글과 키는 보내지 않고, 설정에서 끌 수 있어요.")
                     .font(.system(size: 11.5)).fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(.white.opacity(0.8))

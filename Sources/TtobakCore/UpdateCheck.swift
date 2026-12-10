@@ -5,8 +5,10 @@ import Foundation
 public enum UpdateCheck {
     public static let latestRelease = URL(string: "https://api.github.com/repos/Taylor0819/ttobak/releases/latest")!
     public static let downloadPage = URL(string: "https://ttobak-nine.vercel.app")!
-    /// 저절로 확인하는 간격. 이보다 자주 묻지 않습니다.
-    public static let interval: TimeInterval = 24 * 60 * 60
+    /// 켤 때는 매번 확인하되, 방금(10분 안에) 확인했으면 건너뜁니다.
+    public static let launchGap: TimeInterval = 10 * 60
+    /// 켜져 있는 동안의 확인 간격.
+    public static let runningInterval: TimeInterval = 6 * 60 * 60
 
     public struct BadReply: Error {}
 
@@ -28,10 +30,10 @@ public enum UpdateCheck {
         return b.lexicographicallyPrecedes(a)
     }
 
-    /// 마지막 확인에서 하루가 지났는지. 시계가 뒤로 가서 마지막 확인이 미래라면 다시 확인합니다.
-    public static func isDue(last: Date?, now: Date) -> Bool {
+    /// 저절로 확인할 때가 됐는지. 시계가 뒤로 가서 마지막 확인이 미래라면 다시 확인합니다.
+    public static func isDue(last: Date?, now: Date, atLaunch: Bool) -> Bool {
         guard let last else { return true }
-        return last > now || now.timeIntervalSince(last) >= interval
+        return last > now || now.timeIntervalSince(last) >= (atLaunch ? launchGap : runningInterval)
     }
 
     /// 숫자를 읽었을 때 받침이 없으면(이·사·오·구) "가", 있으면 "이".

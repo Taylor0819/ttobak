@@ -109,6 +109,12 @@ enum Gallery {
             ("picker-openai", AnyView(ModelPickerList(provider: .openai, selection: .constant("")) {}.background(Surface.page)), CGSize(width: 420, height: 470), ""),
             ("picker-openrouter", AnyView(ModelPickerList(provider: .openrouter, selection: .constant(""), close: {}, initialQuery: "gem").background(Surface.page)), CGSize(width: 420, height: 470), ""),
         ]
+        if let rep = capture(AnyView(MenuBarHintView {}), size: CGSize(width: 260, height: 132), title: nil, wait: 0.3) {
+            write(rep, out.appendingPathComponent("menubar-hint.png"))
+        }
+        if let rep = capture(AnyView(UpdateBannerView(version: "1.2.2", get: {}, later: {})), size: CGSize(width: 320, height: 106), title: nil, wait: 0.3) {
+            write(rep, out.appendingPathComponent("update-banner.png"))
+        }
         for (name, view, size, title) in shots {
             if let rep = capture(view, size: size, title: title, wait: 0.5) { write(rep, out.appendingPathComponent("\(name).png")) }
         }

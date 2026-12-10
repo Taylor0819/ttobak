@@ -15,8 +15,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let updateNoteItem = NSMenuItem(title: Updates.permissionNote, action: nil, keyEquivalent: "")
     private let updateSeparator = NSMenuItem.separator()
     private var updateWatch: AnyCancellable?
+    private let menuBarHint = MenuBarHint()
+    private let updateBanner = UpdateBanner()
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        // 이미 켜져 있으면 그쪽에 창을 띄우고 끝냅니다 (단축키·키체인을 건드리기 전에).
+        if SecondLaunch.handOff() { NSApp.terminate(nil); return }
+        SecondLaunch.observe { [weak self] in self?.showMainWindow() }
         MainMenu.install()      // 입력칸의 ⌘V·⌘C·⌘X·⌘A·⌘Z
         // 예전 이름에서 설정·키 옮기기 (자동 테스트 실행에서는 실제 키체인을 건드리지 않습니다)
         if ProcessInfo.processInfo.environment["TTOBAK_DEBUG"] != "1" { OldName.migrate() }
@@ -54,15 +59,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !AppSettings.shared.onboarded || !AXIsProcessTrusted() { openOnboarding() }
         installDebugHooks()
         startUpdateChecks()
+        if let button = statusItem.button { menuBarHint.showOnce(from: button) }
     }
 
-    /// 켤 때(하루가 지났으면)와 그 뒤 한 시간마다 확인할 때가 됐는지 봅니다.
+    /// Spotlight·Finder에서 켜져 있는 또박을 다시 열었을 때.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showMainWindow()
+        return false
+    }
+
+    /// 설정이 끝났으면 설정 창, 아니면 처음 안내.
+    private func showMainWindow() {
+        coordinator.log("reopen")
+        if !AppSettings.shared.onboarded || !AXIsProcessTrusted() { openOnboarding() } else { openSettings() }
+        announceUpdate()
+    }
+
+    /// 켤 때 확인하고, 그 뒤로는 6시간마다. 새 버전을 알고 있으면 켤 때 안내 창을 띄웁니다.
     private func startUpdateChecks() {
-        updateWatch = Updates.shared.$available.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refreshStatusIcon() }
-        // 자동 테스트 실행에서는 밖으로 요청을 보내지 않습니다.
-        guard ProcessInfo.processInfo.environment["TTOBAK_DEBUG"] != "1" else { return }
-        Updates.shared.checkIfDue()
-        Timer.scheduledTimer(withTimeInterval: 60 * 60, repeats: true) { _ in Updates.shared.checkIfDue() }
+        updateWatch = Updates.shared.$available.receive(on: DispatchQueue.main).sink { [weak self] v in
+            self?.refreshStatusIcon()
+            if v == nil { self?.updateBanner.close() }
+        }
+        coordinator.onHotKey = { [weak self] in self?.updateBanner.close() }
+        // 자동 테스트 실행에서는 밖으로 요청을 보내지 않습니다 (지난번에 찾은 버전 안내만).
+        guard ProcessInfo.processInfo.environment["TTOBAK_DEBUG"] != "1" else { announceUpdate(); return }
+        Updates.shared.checkIfDue(atLaunch: true) { [weak self] in self?.announceUpdate() }
+        // 30분마다 때가 됐는지만 봅니다. 실제 요청은 마지막 확인에서 6시간이 지나야 나갑니다.
+        Timer.scheduledTimer(withTimeInterval: 30 * 60, repeats: true) { _ in Updates.shared.checkIfDue(atLaunch: false) }
+    }
+
+    /// 켤 때와 다시 열 때. 교정 패널이 떠 있으면 그 위에 띄우지 않고 잠시 뒤에 다시 봅니다.
+    private func announceUpdate() {
+        guard let version = Updates.shared.available else { return }
+        if coordinator.isPanelVisible {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in self?.announceUpdate() }
+            return
+        }
+        coordinator.log("update banner \(version)")
+        updateBanner.show(version)
     }
 
     @objc private func openDownloadPage() { Updates.shared.openDownloadPage() }
