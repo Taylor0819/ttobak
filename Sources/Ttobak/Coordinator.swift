@@ -65,7 +65,7 @@ final class Coordinator {
             session = nil
             if e == .notTrusted { onNeedsPermission?() }
             panel.setAnchor(field: nil, caret: nil)
-            showTransient(e.message, isError: e != .empty)
+            showTransient(e.message, isError: e != .empty && e != .terminal)
             log("capture failed: \(e)")
         } catch {
             session = nil

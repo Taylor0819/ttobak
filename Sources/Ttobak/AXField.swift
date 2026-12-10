@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
+import TtobakCore
 
 /// 단축키를 누른 순간의 입력창.
 final class FieldSession {
@@ -27,7 +28,7 @@ final class FieldSession {
 }
 
 enum CaptureError: Error {
-    case notTrusted, noFocus, secure, noText, empty
+    case notTrusted, noFocus, secure, noText, empty, terminal
 
     var message: String {
         switch self {
@@ -36,6 +37,7 @@ enum CaptureError: Error {
         case .secure: return "비밀번호 칸이나 보안 입력 중에는 읽지 않아요."
         case .noText: return "이 입력창은 글을 읽을 수 없게 되어 있어요. 고칠 부분을 선택한 뒤 다시 눌러 보세요."
         case .empty: return "입력창이 비어 있어요."
+        case .terminal: return "터미널에 친 글은 읽을 수 없어요. 메모나 메신저 같은 입력창에서 써 주세요."
         }
     }
 }
@@ -76,6 +78,9 @@ enum AXField {
         if usedSelection {
             text = selected
         } else {
+            if TerminalField.isTerminal(domClasses: copy(el, "AXDOMClassList") as? [String] ?? [],
+                                        description: string(el, kAXDescriptionAttribute) ?? "",
+                                        bundleID: front.bundleIdentifier ?? "") { throw CaptureError.terminal }
             guard isEditable(el), let v = string(el, kAXValueAttribute) else { throw CaptureError.noText }
             text = v
         }

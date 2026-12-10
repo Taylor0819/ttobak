@@ -359,3 +359,19 @@ final class UpdateCheckTests: XCTestCase {
         }
     }
 }
+
+final class TerminalFieldTests: XCTestCase {
+    func testWebTerminalIsRecognisedByItsHiddenInput() {
+        XCTAssertTrue(TerminalField.isTerminal(domClasses: ["xterm-helper-textarea"], description: "", bundleID: "me.grab.hide.desktop"))
+        XCTAssertTrue(TerminalField.isTerminal(domClasses: [], description: "Terminal input", bundleID: "com.stablyai.orca"))
+    }
+    func testNativeTerminalApps() {
+        XCTAssertTrue(TerminalField.isTerminal(domClasses: [], description: "", bundleID: "com.apple.Terminal"))
+        XCTAssertTrue(TerminalField.isTerminal(domClasses: [], description: "", bundleID: "com.googlecode.iterm2"))
+    }
+    /// Hide·Orca 안의 보통 입력창(검색, 채팅)은 터미널이 아닙니다.
+    func testOrdinaryFieldInTheSameAppIsNot() {
+        XCTAssertFalse(TerminalField.isTerminal(domClasses: ["composer"], description: "Message", bundleID: "me.grab.hide.desktop"))
+        XCTAssertFalse(TerminalField.isTerminal(domClasses: [], description: "", bundleID: "com.apple.Notes"))
+    }
+}

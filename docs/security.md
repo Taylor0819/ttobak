@@ -17,6 +17,8 @@ It does not read anything else on screen and does not store the text it reads. I
 
 All of this is in [`Sources/Ttobak/AXField.swift`](../Sources/Ttobak/AXField.swift). You can turn the permission off at any time in System Settings → Privacy & Security → Accessibility.
 
+Terminals are not read: a terminal's input is either empty or the whole screen, so in a terminal Ttobak reads only text you have selected yourself ([`TerminalField.swift`](../Sources/TtobakCore/TerminalField.swift)).
+
 ### What is sent, and where
 
 - Only the text being corrected, the instruction to correct it and the chosen model name go **directly from your Mac** to the provider you chose (OpenAI, Anthropic, Google, Grok or OpenRouter). OpenRouter also receives the app name (`Ttobak`) and this repository's address as headers, which OpenRouter uses to identify the app.
@@ -42,6 +44,8 @@ macOS의 손쉬운 사용 권한은 넓은 권한입니다. 이 권한을 받은
 그 밖의 화면은 읽지 않고, 읽은 글을 저장하지 않습니다. 비밀번호 칸은 읽지 않으며, 보안 입력이 켜진 동안(비밀번호 입력 중, 터미널의 "보안 키보드 입력" 등)에는 어느 칸도 읽지 않습니다.
 
 모두 [`Sources/Ttobak/AXField.swift`](../Sources/Ttobak/AXField.swift)에 있습니다. 권한은 시스템 설정 → 개인정보 보호 및 보안 → 손쉬운 사용에서 언제든 끌 수 있습니다.
+
+터미널은 읽지 않습니다. 터미널의 입력칸은 비어 있거나 화면 전체이기 때문에, 터미널에서는 직접 선택한 글만 읽습니다([`TerminalField.swift`](../Sources/TtobakCore/TerminalField.swift)).
 
 ### 무엇이, 어디로 가나요
 
