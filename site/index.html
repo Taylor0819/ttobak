@@ -3,78 +3,315 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>또박 — 어느 앱에서든 맞춤법 한 번에</title>
+<title>또박 — 맞춤법 검사, 아직도 복붙하세요?</title>
 <meta name="description" content="맥의 어느 입력창에서든 단축키 한 번으로 한국어 맞춤법·띄어쓰기를 고치는 무료 메뉴바 앱">
-<meta property="og:title" content="또박 — 어느 앱에서든 맞춤법 한 번에">
+<meta property="og:title" content="또박 — 맞춤법 검사, 아직도 복붙하세요?">
 <meta property="og:description" content="단축키 한 번으로 고치고, Tab으로 바로 넣는 맥 메뉴바 앱">
+<meta property="og:image" content="https://ttobak-nine.vercel.app/assets/poster.webp">
 <link rel="icon" href="logo.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-  :root { --deep:#122051; --accent:#2f55d4; --page:#f6f7fb; --ink:#1c1e26; --sub:#4a5889; --line:#e3e6f2; }
+  :root {
+    --night:#0b1236; --blue:#2f55d4; --lilac:#9d8cff; --peach:#ffb59a;
+    --paper:#f7f7fc; --ink:#151933; --sub:#565d80; --line:#e4e5f1;
+  }
   * { box-sizing:border-box; margin:0; padding:0; }
-  body { font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;
-         background:var(--page); color:var(--ink); line-height:1.65; word-break:keep-all; }
-  a { color:var(--accent); }
-  .hero { background:linear-gradient(180deg,#122051 0%,#2f55d4 68%,#9aaae9 90%,#f6f7fb 100%); color:#fff; text-align:center; padding:64px 20px 56px; }
-  .hero img.logo { width:88px; height:88px; border-radius:20px; box-shadow:0 12px 30px rgba(0,0,0,.25); }
-  h1 { font-size:clamp(28px,5.6vw,46px); line-height:1.28; letter-spacing:-.02em; margin:22px 0 12px; }
-  .hero p { font-size:17px; opacity:.92; }
-  .button { display:inline-block; margin-top:28px; background:#fff; color:var(--deep); font-weight:700; font-size:18px;
-            padding:15px 32px; border-radius:999px; text-decoration:none; box-shadow:0 10px 26px rgba(8,16,56,.3); }
-  .button:hover { transform:translateY(-1px); }
-  .button:focus-visible { outline:3px solid #fff; outline-offset:3px; }
-  .hero .meta { font-size:13.5px; opacity:.85; margin-top:12px; }
-  main { max-width:720px; margin:0 auto; padding:0 20px 64px; }
-  .demo { display:block; width:100%; max-width:560px; margin:0 auto; border-radius:16px; }
-  h2 { font-size:23px; letter-spacing:-.01em; margin:52px 0 16px; color:var(--deep); }
-  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:6px 22px; }
-  ol { list-style:none; counter-reset:n; }
-  ol li { counter-increment:n; position:relative; padding:15px 0 15px 42px; border-top:1px solid var(--line); }
-  ol li:first-child { border-top:0; }
-  ol li::before { content:counter(n); position:absolute; left:0; top:16px; width:27px; height:27px; border-radius:50%;
-                  background:var(--accent); color:#fff; font-size:13.5px; font-weight:700; display:grid; place-items:center; }
-  li small { display:block; color:var(--sub); font-size:14px; }
-  kbd { font-family:ui-monospace,Menlo,monospace; font-size:.88em; background:#fff; border:1px solid #cfd4e6; border-bottom-width:2px; border-radius:6px; padding:1px 7px; }
-  .note { margin-top:12px; font-size:14px; color:var(--sub); }
-  footer { text-align:center; font-size:13.5px; color:var(--sub); padding:0 20px 40px; }
+  html { scroll-behavior:smooth; }
+  body { font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;
+         background:var(--paper); color:var(--ink); line-height:1.65; word-break:keep-all; -webkit-font-smoothing:antialiased; overflow-x:hidden; }
+  a { color:inherit; text-decoration:none; }
+  img, video { display:block; max-width:100%; }
+  img { height:auto; }
+  [hidden] { display:none !important; }
+  :focus-visible { outline:3px solid var(--lilac); outline-offset:3px; }
+  .wrap { width:min(1080px, calc(100% - 40px)); margin:0 auto; }
+
+  nav { position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:10; width:min(760px, calc(100% - 28px));
+        display:flex; align-items:center; gap:26px; padding:9px 10px 9px 16px; border-radius:999px; color:#fff;
+        background:rgba(14,20,56,.62); border:1px solid rgba(255,255,255,.14);
+        backdrop-filter:blur(18px) saturate(150%); -webkit-backdrop-filter:blur(18px) saturate(150%); }
+  nav .brand { display:flex; align-items:center; gap:9px; font-weight:800; margin-right:auto; }
+  nav .brand img { width:28px; height:28px; border-radius:8px; }
+  nav .link { font-size:14.5px; opacity:.82; }
+  nav .link:hover { opacity:1; }
+  nav .get { background:#fff; color:var(--night); font-weight:700; font-size:14px; padding:8px 17px; border-radius:999px; }
+
+  .hero { position:relative; text-align:center; color:#fff; padding:150px 0 40px; background:var(--night); isolation:isolate; }
+  .hero::before { content:""; position:absolute; inset:0; z-index:-1;
+    background:
+      radial-gradient(34% 22% at 12% 52%, rgba(255,181,154,.95), transparent 70%),
+      radial-gradient(34% 22% at 90% 66%, rgba(255,181,154,.9), transparent 70%),
+      radial-gradient(46% 34% at 24% 70%, rgba(157,140,255,1), transparent 72%),
+      radial-gradient(46% 34% at 82% 46%, rgba(157,140,255,.7), transparent 72%),
+      radial-gradient(90% 46% at 50% 54%, rgba(47,85,212,.95), transparent 76%); }
+  .hero::after { content:""; position:absolute; left:0; right:0; bottom:-1px; height:300px; z-index:-1;
+    background:linear-gradient(rgba(247,247,252,0), var(--paper) 88%); }
+  h1 { font-size:clamp(42px, 8.2vw, 88px); line-height:1.1; letter-spacing:-.045em; font-weight:850; }
+  .hero p { font-size:clamp(17px, 2.2vw, 21px); opacity:.88; margin-top:22px; }
+  .actions { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:34px; }
+  .btn { display:inline-flex; align-items:center; gap:9px; font-weight:700; font-size:17px; padding:15px 28px; border-radius:999px; transition:transform .16s; }
+  .btn:hover { transform:translateY(-2px); }
+  .btn.primary { background:#fff; color:var(--night); box-shadow:0 14px 40px rgba(5,10,40,.38); }
+  .btn.ghost { border:1px solid rgba(255,255,255,.34); background:rgba(255,255,255,.09); }
+  .btn svg { width:17px; height:17px; fill:currentColor; }
+  .hero .small { font-size:14px; opacity:.72; margin-top:15px; }
+  .stage { margin:56px auto 0; width:min(900px, calc(100% - 32px)); padding:10px; border-radius:30px;
+           background:rgba(255,255,255,.22); border:1px solid rgba(255,255,255,.45);
+           box-shadow:0 40px 90px -20px rgba(18,24,74,.55); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+  .stage video { width:100%; border-radius:21px; aspect-ratio:1108/776; background:#2a47a8; }
+
+  section { padding:84px 0 0; }
+  h2 { font-size:clamp(30px, 4.6vw, 48px); line-height:1.2; letter-spacing:-.035em; font-weight:820; }
+  .lead { color:var(--sub); font-size:18px; margin-top:14px; }
+  .center { text-align:center; }
+
+  .try { margin:40px auto 0; max-width:720px; background:#fff; border-radius:28px; padding:26px; border:1px solid var(--line);
+         box-shadow:0 30px 70px -30px rgba(47,60,150,.35); }
+  .field { border:2px solid var(--blue); border-radius:16px; padding:18px 20px; font-size:19px; min-height:96px; text-align:left; }
+  .result { margin-top:12px; border:1px solid var(--line); border-radius:16px; padding:16px 20px; text-align:left; min-height:128px; background:#fbfbfe; }
+  .result .tag { display:inline-block; font-size:13px; font-weight:700; color:#fff; background:var(--blue); border-radius:8px; padding:2px 10px; }
+  .result .out { font-size:19px; margin-top:10px; }
+  .result .hint { color:var(--sub); font-size:15px; margin-top:10px; }
+  mark { background:#e7ebfd; color:var(--blue); font-weight:700; border-radius:4px; padding:0 2px; }
+  .keys { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; justify-content:center; }
+  .key { font:inherit; font-weight:700; font-size:15px; cursor:pointer; border-radius:13px; padding:12px 20px; background:#fff; color:var(--ink);
+         border:1px solid #cdd1e6; border-bottom-width:3px; }
+  .key:active { border-bottom-width:1px; transform:translateY(2px); }
+  .key.tab { background:var(--blue); border-color:#2541a8; color:#fff; }
+  .key:disabled { opacity:.38; cursor:default; }
+
+  .feature { display:grid; grid-template-columns:1fr 1.15fr; gap:52px; align-items:center; margin-top:76px; }
+  .feature.flip > .shot { order:-1; }
+  .feature h3, .tile h3 { font-size:27px; letter-spacing:-.025em; line-height:1.3; }
+  .feature p, .tile p { color:var(--sub); margin-top:10px; }
+  .shot { border-radius:24px; overflow:hidden; background:#e9e9eb; box-shadow:0 30px 60px -34px rgba(30,40,110,.45); }
+  .shot img { width:100%; }
+  .wide { margin-top:96px; text-align:center; }
+  .wide .shot { margin-top:28px; max-width:900px; margin-left:auto; margin-right:auto; }
+  .wide p { color:var(--sub); margin-top:10px; }
+  .wide h3 { font-size:27px; letter-spacing:-.025em; }
+
+  .bento { display:grid; grid-template-columns:repeat(6, 1fr); gap:18px; margin-top:44px; }
+  .tile { border-radius:28px; padding:32px; overflow:hidden; background:#fff; border:1px solid var(--line); }
+  .tile.keysTile { grid-column:span 4; background:linear-gradient(140deg,#1b2a75,#2f55d4 62%,#8f80f5); color:#fff; border:0; }
+  .tile.keysTile p { color:rgba(255,255,255,.82); }
+  .chips { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; }
+  .chips span { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3); border-radius:999px; padding:9px 18px; font-weight:700; }
+  .tile.keysTile img { margin:28px auto -150px; width:min(500px,100%); border-radius:22px; box-shadow:0 20px 50px rgba(8,14,60,.4); }
+  .tile.models { grid-column:span 2; background:#eef0fb; border:0; display:flex; flex-direction:column; }
+  .tile.models img { margin:auto -8px; border-radius:16px; box-shadow:0 18px 40px -18px rgba(30,40,110,.45); }
+  .tile.third { grid-column:span 2; }
+  .tile.dark { background:var(--night); color:#fff; border:0; }
+  .tile.dark p { color:rgba(255,255,255,.72); }
+  .tile.warm { background:#fff0ea; border:0; }
+
+  .screens { display:grid; grid-template-columns:1fr 1fr; gap:26px; margin-top:44px; }
+  .screens figure.big { grid-column:1 / -1; max-width:880px; width:100%; margin:0 auto; }
+  .screens img { width:100%; filter:drop-shadow(0 24px 36px rgba(25,35,100,.25)); }
+  figcaption { text-align:center; color:var(--sub); font-size:15px; margin-top:12px; }
+
+  .steps { list-style:none; counter-reset:n; display:grid; grid-template-columns:repeat(4, 1fr); gap:16px; margin-top:44px; text-align:left; }
+  .steps li { counter-increment:n; background:#fff; border:1px solid var(--line); border-radius:22px; padding:24px 22px; }
+  .steps li::before { content:counter(n); display:grid; place-items:center; width:36px; height:36px; border-radius:12px;
+                      background:var(--blue); color:#fff; font-weight:800; margin-bottom:18px; }
+  .steps b { display:block; font-size:17px; line-height:1.4; }
+  .steps span { display:block; color:var(--sub); font-size:14.5px; margin-top:8px; }
+
+  .faq { max-width:720px; margin:36px auto 0; }
+  details { background:#fff; border:1px solid var(--line); border-radius:18px; padding:0 22px; margin-top:12px; }
+  summary { cursor:pointer; font-weight:700; padding:19px 0; list-style:none; display:flex; justify-content:space-between; gap:16px; }
+  summary::-webkit-details-marker { display:none; }
+  summary::after { content:"+"; color:var(--blue); font-size:22px; line-height:1.2; }
+  details[open] summary::after { content:"−"; }
+  details p { color:var(--sub); padding-bottom:20px; }
+  details a { color:var(--blue); text-decoration:underline; }
+
+  .final { margin-top:120px; border-radius:36px; text-align:center; color:#fff; padding:76px 24px; background:
+      radial-gradient(60% 80% at 50% 115%, rgba(255,181,154,.95), transparent 70%),
+      radial-gradient(60% 80% at 8% 90%, rgba(157,140,255,.9), transparent 70%),
+      linear-gradient(160deg, var(--night), #2f55d4); }
+  .final p { opacity:.85; margin-top:12px; }
+  footer { text-align:center; color:var(--sub); font-size:14px; padding:44px 20px 52px; }
+  footer a { text-decoration:underline; }
+
+  @media (max-width:860px) {
+    nav .link { display:none; }
+    section { padding-top:84px; }
+    .feature { grid-template-columns:1fr; gap:22px; margin-top:56px; }
+    .feature.flip > .shot { order:0; }
+    .bento, .screens { grid-template-columns:1fr; }
+    .tile.keysTile, .tile.models, .tile.third { grid-column:auto; }
+    .steps { grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width:520px) { .steps { grid-template-columns:1fr; } .try { padding:16px; } .tile { padding:24px; } }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .btn { transition:none; } }
 </style>
 </head>
 <body>
-<header class="hero">
-  <img class="logo" src="logo.png" alt="또박 로고">
-  <h1>맞춤법, 쓰던 자리에서<br>단축키 한 번이면</h1>
-  <p>ChatGPT 창에 복사해 붙여 넣을 필요 없는 맥 메뉴바 앱, <b>또박</b></p>
-  <a class="button" href="https://github.com/Taylor0819/ttobak/releases/latest/download/Ttobak.dmg">Mac용 다운로드</a>
-  <div class="meta">무료 · 오픈소스 · macOS 14 이상 · 약 2MB</div>
+
+<nav aria-label="메뉴">
+  <a class="brand" href="#top"><img src="logo.png" alt="">또박</a>
+  <a class="link" href="#features">기능</a>
+  <a class="link" href="#install">설치</a>
+  <a class="link" href="https://github.com/Taylor0819/ttobak">GitHub</a>
+  <a class="get" href="https://github.com/Taylor0819/ttobak/releases/latest/download/Ttobak.dmg">다운로드</a>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <h1>맞춤법 검사,<br>아직도 복붙하세요?</h1>
+    <p>단축키 한 번, Tab 한 번이면 돼요.</p>
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/Taylor0819/ttobak/releases/latest/download/Ttobak.dmg">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v10.2l3.6-3.6L18 11l-6 6-6-6 1.4-1.4 3.6 3.6V3zM5 19h14v2H5z"/></svg>
+        Mac용 무료 다운로드</a>
+      <a class="btn ghost" href="https://github.com/Taylor0819/ttobak">코드 보기</a>
+    </div>
+    <div class="small">오픈소스, macOS 14 이상, 약 2MB</div>
+  </div>
+  <div class="stage">
+    <video id="demo" src="assets/demo.mp4" poster="assets/poster.webp" autoplay muted loop playsinline
+           aria-label="틀린 글을 쓰고 단축키를 누르면 교정본이 뜨고, Tab을 누르면 입력창에 들어가는 영상"></video>
+  </div>
 </header>
 
 <main>
-  <img class="demo" src="demo.gif" alt="틀린 글을 쓰고 단축키를 누르면 교정본이 뜨고, Tab을 누르면 입력창에 들어가는 모습">
+<section class="wrap center">
+  <h2>여기서 한번 눌러 보세요</h2>
+  <p class="lead">또박이 하는 일을 그대로 흉내 낸 체험이에요.</p>
+  <div class="try">
+    <div class="field" id="field" aria-live="polite">안녕 하세요. 오늘 날씨가 좋내요. 내일 회의는 3시 에 할께요.</div>
+    <div class="result" aria-live="polite">
+      <span class="tag" id="tag" hidden></span>
+      <div class="out" id="out"></div>
+      <div class="hint" id="hint">아래의 ⌃⌥K를 눌러 보세요.</div>
+    </div>
+    <div class="keys">
+      <button class="key" id="hot" type="button">⌃ ⌥ K</button>
+      <button class="key tab" id="tab" type="button" disabled>Tab 넣기</button>
+      <button class="key" id="reset" type="button">처음부터</button>
+    </div>
+  </div>
+</section>
 
-  <h2>이렇게 써요</h2>
-  <div class="card"><ol>
-    <li><kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>K</kbd> 맞춤법·띄어쓰기를 고쳐서 입력창 아래에 보여 줘요</li>
-    <li>한 번 더 누르면 말투는 그대로, 문장만 매끄럽게 다듬어요</li>
-    <li><kbd>Tab</kbd> 누르면 바로 들어가요</li>
-  </ol></div>
+<section class="wrap" id="features">
+  <h2 class="center">어느 앱에서 쓰든, 그 자리에서</h2>
 
-  <h2>설치하기</h2>
-  <div class="card"><ol>
-    <li>받은 <b>Ttobak.dmg</b>를 열고, <b>또박</b>을 <b>Applications</b> 폴더로 끌어다 놓아요</li>
-    <li>응용 프로그램에서 또박을 열어요. 경고가 뜨면 <b>완료</b>를 눌러요
-      <small>Apple에 유료 등록을 하지 않은 개인 앱이라 처음 한 번은 맥이 막아요.</small></li>
-    <li><b>시스템 설정 → 개인정보 보호 및 보안</b>에서 아래로 내려 <b>그래도 열기</b>를 눌러요
-      <small>macOS 14라면 또박을 오른쪽 클릭 → 열기.</small></li>
-    <li>안내 창을 따라 <b>손쉬운 사용</b> 권한을 켜고 API 키를 넣으면 끝
-      <small>OpenAI, Anthropic, Google, Grok, OpenRouter 중 쓰는 것 하나면 돼요. 사용료는 각 회사에 내요.</small></li>
-  </ol></div>
+  <div class="feature">
+    <div>
+      <h3>틀린 곳만 콕 집어 고쳐요</h3>
+      <p>⌃⌥K를 누르면 입력창 바로 아래에 교정본이 떠요. 바뀐 글자와 띄어쓰기가 색으로 표시돼서 한눈에 확인할 수 있어요.</p>
+    </div>
+    <div class="shot"><img src="assets/panel-2-correct.webp" width="1008" height="352" alt="맞춤법 교정 패널. 바뀐 글자가 파란색으로 표시됨" loading="lazy"></div>
+  </div>
 
-  <h2>내 글은 어디로 가나요</h2>
-  <p>단축키를 누를 때만 그 입력창의 글을 읽어, 내가 고른 AI 회사로 바로 보내요. <b>또박 서버는 없고</b>, 키는 내 맥의 키체인에만 저장돼요. 비밀번호 칸은 읽지 않아요.</p>
-  <p class="note">비밀번호·개인정보·회사 기밀이 담긴 글에는 쓰지 마세요. <a href="https://github.com/Taylor0819/ttobak/blob/main/docs/security.md">보안 자세히 보기</a></p>
+  <div class="feature flip">
+    <div>
+      <h3>한 번 더 누르면 문장까지 매끄럽게</h3>
+      <p>말투와 뜻은 그대로 두고 읽기 좋게 다듬어요. 마음에 드는 쪽을 보고 Tab을 누르면 바로 들어가요.</p>
+    </div>
+    <div class="shot"><img src="assets/panel-3-refine.webp" width="1008" height="352" alt="AI 정제 패널" loading="lazy"></div>
+  </div>
+
+  <div class="wide">
+    <h3>긴 글은 크게 펼쳐서</h3>
+    <p>결과가 써지는 대로 바로 보이고, 길면 화면 가운데에 크게 열 수 있어요.</p>
+    <div class="shot"><img src="assets/long-3-expanded.webp" width="1648" height="902" alt="긴 회의 내용 글을 크게 펼쳐 19곳을 고친 화면" loading="lazy"></div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2 class="center">쓰던 AI 그대로, 글은 나만</h2>
+  <div class="bento">
+    <div class="tile keysTile">
+      <h3>가진 API 키를 넣으면 끝</h3>
+      <p>사용료는 쓰는 만큼 각 회사에 내요. 또박에 내는 돈은 없어요.</p>
+      <div class="chips"><span>OpenAI</span><span>Claude</span><span>Gemini</span><span>Grok</span><span>OpenRouter</span></div>
+      <img src="assets/settings-google.webp" width="1200" height="1540" alt="또박 설정 화면" loading="lazy">
+    </div>
+    <div class="tile models">
+      <h3>모델도 골라서</h3>
+      <p>내 키로 쓸 수 있는 모델이 모두 나와요.</p>
+      <img src="assets/picker-openai.webp" width="840" height="940" alt="모델 고르기 목록" loading="lazy">
+    </div>
+    <div class="tile third dark">
+      <h3>또박 서버가 없어요</h3>
+      <p>글은 내 맥에서 고른 AI 회사로 바로 가요. 만든 사람도 볼 수 없어요.</p>
+    </div>
+    <div class="tile third">
+      <h3>누를 때만 읽어요</h3>
+      <p>평소 타이핑은 읽지 않고, 비밀번호 칸은 눌러도 읽지 않아요.</p>
+    </div>
+    <div class="tile third warm">
+      <h3>키는 키체인에</h3>
+      <p>API 키는 맥의 키체인에만 저장돼요.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2 class="center">처음 켜면 하나씩 알려 줘요</h2>
+  <div class="screens">
+    <figure class="big"><img src="assets/onboarding-1.webp" width="1840" height="1200" alt="처음 안내: 사용 방법" loading="lazy"><figcaption>사용 방법을 움직이는 예시로</figcaption></figure>
+    <figure><img src="assets/onboarding-3-anthropic.webp" width="1840" height="1200" alt="처음 안내: AI 연결" loading="lazy"><figcaption>쓰는 AI 고르고 키 넣기</figcaption></figure>
+    <figure><img src="assets/onboarding-4.webp" width="1840" height="1200" alt="처음 안내: 보안" loading="lazy"><figcaption>내 글이 어디로 가는지 확인</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap center" id="install">
+  <h2>설치는 2분이면 돼요</h2>
+  <ol class="steps">
+    <li><b>내려받아서 옮기기</b><span>Ttobak.dmg를 열고 또박을 Applications 폴더로 끌어다 놓아요.</span></li>
+    <li><b>한 번 열어 보기</b><span>맥이 경고를 띄우면 ‘완료’를 눌러요. Apple에 유료 등록을 하지 않은 개인 앱이라 그래요.</span></li>
+    <li><b>‘그래도 열기’</b><span>시스템 설정 → 개인정보 보호 및 보안에서 아래로 내리면 버튼이 있어요. macOS 14는 오른쪽 클릭 → 열기.</span></li>
+    <li><b>권한 켜고 키 넣기</b><span>안내 창을 따라 손쉬운 사용 권한을 켜고 API 키를 붙여 넣으면 끝이에요.</span></li>
+  </ol>
+</section>
+
+<section class="wrap">
+  <h2 class="center">궁금할 만한 것</h2>
+  <div class="faq">
+    <details><summary>정말 무료인가요?</summary><p>앱은 무료이고 코드도 공개돼 있어요(MIT). 다만 AI를 부르는 사용료는 내 API 키의 회사에 내요. 고를 수 있는 모델 중에는 아주 싼 것과 무료 모델도 있어요.</p></details>
+    <details><summary>설치할 때 왜 경고가 뜨나요?</summary><p>Apple의 유료 개발자 등록(공증)을 하지 않은 앱이라서예요. 코드는 <a href="https://github.com/Taylor0819/ttobak">GitHub</a>에서 누구나 확인할 수 있어요.</p></details>
+    <details><summary>손쉬운 사용 권한은 왜 필요한가요?</summary><p>지금 쓰는 입력창의 글을 읽고, 고친 글을 다시 넣으려면 필요해요. 단축키를 누를 때만 읽어요. <a href="https://github.com/Taylor0819/ttobak/blob/main/docs/security.md">보안 자세히 보기</a></p></details>
+    <details><summary>조심해야 할 글이 있나요?</summary><p>비밀번호, 개인정보, 회사 기밀이 담긴 글에는 쓰지 마세요. 단축키를 누르면 그 글이 AI 회사로 전송돼요. Google의 무료 키는 보낸 글이 제품 개선에 쓰여요.</p></details>
+    <details><summary>윈도우에서도 되나요?</summary><p>아니요, 지금은 맥 전용이에요.</p></details>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="final">
+    <h2>오늘부터 복붙은 그만</h2>
+    <p>써 보고 아쉬운 점이 있으면 GitHub Issues에 남겨 주세요.</p>
+    <div class="actions"><a class="btn primary" href="https://github.com/Taylor0819/ttobak/releases/latest/download/Ttobak.dmg">Mac용 무료 다운로드</a></div>
+  </div>
+</div>
 </main>
 
-<footer>
-  <a href="https://github.com/Taylor0819/ttobak">GitHub에서 코드 보기</a> · MIT License · 의견은 GitHub Issues에 남겨 주세요
-</footer>
+<footer>또박은 MIT 라이선스의 오픈소스예요. <a href="https://github.com/Taylor0819/ttobak">GitHub</a></footer>
+
+<script>
+  const original = document.getElementById('field').textContent;
+  const versions = [
+    { tag:'맞춤법', text:'안녕하세요. 오늘 날씨가 좋네요. 내일 회의는 3시에 할게요.',
+      html:'<mark>안녕하세요</mark>. 오늘 날씨가 좋<mark>네</mark>요. 내일 회의는 <mark>3시에</mark> 할<mark>게</mark>요.',
+      hint:'Tab으로 넣거나, ⌃⌥K를 한 번 더 눌러 보세요.' },
+    { tag:'AI 정제', text:'안녕하세요. 오늘 날씨가 참 좋네요. 내일 회의는 3시에 진행할게요.',
+      html:'안녕하세요. 오늘 날씨가 <mark>참</mark> 좋네요. 내일 회의는 3시에 <mark>진행할게요</mark>.',
+      hint:'Tab으로 넣어 보세요. ⌃⌥K를 누르면 맞춤법으로 돌아가요.' }
+  ];
+  const $ = id => document.getElementById(id);
+  let shown = -1;
+  function show(i) {
+    shown = i; const v = versions[i];
+    $('tag').hidden = false; $('tag').textContent = v.tag;
+    $('out').innerHTML = v.html; $('hint').textContent = v.hint; $('tab').disabled = false;
+  }
+  function clearResult(hint) { shown = -1; $('tag').hidden = true; $('out').textContent = ''; $('hint').textContent = hint; $('tab').disabled = true; }
+  $('hot').addEventListener('click', () => show((shown + 1) % versions.length));
+  $('tab').addEventListener('click', () => { $('field').textContent = versions[shown].text; clearResult('들어갔어요!'); });
+  $('reset').addEventListener('click', () => { $('field').textContent = original; clearResult('아래의 ⌃⌥K를 눌러 보세요.'); });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { const v = $('demo'); v.removeAttribute('autoplay'); v.pause(); v.controls = true; }
+</script>
 </body>
 </html>

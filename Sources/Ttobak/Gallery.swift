@@ -31,8 +31,27 @@ enum Gallery {
             show()
             save(view: panel.window.contentView!, to: out.appendingPathComponent("\(name).png"), shadowed: true)
         }
-        let long = Array(repeating: "안녕 하세요. 오늘 날씨가 좋내요. 내일 회의는 3시 에 할께요. 준비물은 따로 없습니다.", count: 18).joined(separator: "\n")
-        let longFixed = long.replacingOccurrences(of: "안녕 하세요", with: "안녕하세요").replacingOccurrences(of: "좋내요", with: "좋네요")
+        let long = [
+            "안녕 하세요, 이번 주 회의 내용 정리해서 공유 드려요.",
+            "먼저 일정은 원래 계획대로 진행 하기로 했습니다.",
+            "디자인 시안은 목요일 까지 두 가지 안으로 준비할께요.",
+            "지난번에 말씀하신 오류는 거의 다 고쳤는대, 한 가지가 아직 남아 있어요.",
+            "원인을 찾는대 시간이 조금 걸릴것 같습니다.",
+            "테스트는 다음주 월요일부터 시작하면 되요.",
+            "필요한 자료가 있으면 언재든 편하게 말씀해 주세요.",
+            "혹시 일정이 바뀌면 바로 알려 드리겠 습니다.",
+            "그리고 회의실 예약은 제가 미리 해놓을께요.",
+            "점심은 각자 먹고 한시에 다시 모이는 걸로 해요.",
+            "마지막으로 이번 달 목표를 한번더 확인 부탁드립니다.",
+            "읽어 주셔서 감사 합니다. 좋은 하루 보내세요!",
+        ].joined(separator: "\n")
+        var longFixed = long
+        for (wrong, right) in [("안녕 하세요", "안녕하세요"), ("공유 드려요", "공유드려요"), ("진행 하기로", "진행하기로"),
+                               ("목요일 까지", "목요일까지"), ("준비할께요", "준비할게요"), ("고쳤는대", "고쳤는데"), ("찾는대", "찾는 데"),
+                               ("걸릴것", "걸릴 것"), ("다음주", "다음 주"), ("되요", "돼요"), ("언재든", "언제든"), ("드리겠 습니다", "드리겠습니다"),
+                               ("해놓을께요", "해 놓을게요"), ("한시에", "한 시에"), ("한번더", "한 번 더"), ("감사 합니다", "감사합니다")] {
+            longFixed = longFixed.replacingOccurrences(of: wrong, with: right)
+        }
         panel.showStreaming(.correct, text: String(longFixed.prefix(420)), hotKey: "⌃⌥K")
         save(view: panel.window.contentView!, to: out.appendingPathComponent("long-1-streaming.png"), shadowed: true)
         panel.showResult(.correct, source: long, result: longFixed, hotKey: "⌃⌥K", otherReady: false)
