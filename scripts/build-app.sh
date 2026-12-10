@@ -4,6 +4,7 @@
 #   ./scripts/build-app.sh            결과: build/또박.app
 #   ./scripts/build-app.sh --clean    SwiftPM 빌드 캐시(.build)까지 지우고 처음부터
 #   ./scripts/build-app.sh --install  만든 뒤 /Applications/또박.app으로 옮겨 설치하고 실행 (켜져 있던 또박은 종료)
+#   ./scripts/build-app.sh --dmg      배포용: 애플 칩·인텔 겸용으로 만들고 build/Ttobak.dmg까지
 #
 # 바꿀 수 있는 값(환경 변수, 보통은 쓰지 않음):
 #   TTOBAK_SIGN_IDENTITY  서명 인증서 이름 (없으면 애드혹 서명)
@@ -20,12 +21,13 @@ VERSION="$(tr -d '[:space:]' < VERSION)"
 BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
 
-CLEAN=0; INSTALL=0
+CLEAN=0; INSTALL=0; DMG=0
 for arg in "$@"; do
   case "$arg" in
     --clean) CLEAN=1 ;;
     --install) INSTALL=1 ;;
-    *) echo "모르는 옵션: $arg (--clean, --install)"; exit 2 ;;
+    --dmg) DMG=1 ;;
+    *) echo "모르는 옵션: $arg (--clean, --install, --dmg)"; exit 2 ;;
   esac
 done
 
@@ -43,8 +45,10 @@ if [ "${TTOBAK_SKIP_TESTS:-}" != "1" ]; then
 fi
 
 echo "▸ 릴리스 빌드"
-swift build -c release >/dev/null
-BIN="$(swift build -c release --show-bin-path)/Ttobak"
+ARCHS=""
+[ "$DMG" = 1 ] && ARCHS="--arch arm64 --arch x86_64"
+swift build -c release $ARCHS >/dev/null
+BIN="$(swift build -c release $ARCHS --show-bin-path)/Ttobak"
 
 APP="$OUT/$APP_NAME.app"
 echo "▸ 앱 번들: $APP"
@@ -92,6 +96,16 @@ done
 CDHASH="$(codesign -dvvv "$APP" 2>&1 | sed -n 's/^CDHash=//p')"
 echo "built: $(cd "$(dirname "$APP")" && pwd)/$(basename "$APP")"
 echo "       $APP_NAME $VERSION ($BUILD_NUMBER, $COMMIT) · $BUNDLE_ID · cdhash $CDHASH"
+
+if [ "$DMG" = 1 ]; then
+  IMAGE="$OUT/Ttobak.dmg"
+  echo "▸ 설치 파일: $IMAGE"
+  STAGE="$(mktemp -d)"
+  ditto "$APP" "$STAGE/$APP_NAME.app"
+  ln -s /Applications "$STAGE/Applications"          # 창에서 끌어다 놓으면 설치
+  hdiutil create -quiet -ov -volname "$APP_NAME" -srcfolder "$STAGE" -format UDZO "$IMAGE"
+  rm -rf "$STAGE"
+fi
 
 if [ "$INSTALL" = 1 ]; then
   DEST="/Applications/$APP_NAME.app"

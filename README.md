@@ -48,6 +48,10 @@ If there is nothing to fix, it says so.
 
 ### Install
 
+**Download:** [Ttobak.dmg](https://github.com/Taylor0819/ttobak/releases/latest/download/Ttobak.dmg) (macOS 14 or later), then drag 또박 into Applications. The app is not notarized by Apple, so on first launch go to System Settings → Privacy & Security → **Open Anyway**.
+
+**Or build it yourself:**
+
 You need macOS 14 or later and Swift 6 (Xcode or the Command Line Tools).
 
 ```sh
@@ -224,6 +228,10 @@ ChatGPT 창에 글을 붙여 넣고 "맞춤법 봐줘"라고 할 필요가 없�
 고칠 곳이 없으면 그렇게 알려 줍니다.
 
 ### 설치
+
+**내려받기:** [Ttobak.dmg](https://github.com/Taylor0819/ttobak/releases/latest/download/Ttobak.dmg) (macOS 14 이상)를 열고 또박을 Applications로 끌어다 놓습니다. Apple 공증을 받지 않은 앱이라, 처음 열 때 시스템 설정 → 개인정보 보호 및 보안 → **그래도 열기**를 눌러야 합니다.
+
+**직접 빌드하려면:**
 
 필요한 것: macOS 14 이상, Xcode(또는 Command Line Tools)의 Swift 6.
 
