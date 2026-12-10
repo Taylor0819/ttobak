@@ -200,3 +200,90 @@ struct UpdateBannerView: View {
         .environment(\.colorScheme, .light)
     }
 }
+
+/// 말투 지시문(`TonePack`)을 고르고, GitHub의 새 것을 켤 때와 하루 한 번 받아 둡니다.
+/// 순서: 이 맥의 파일 > 받아 둔 것(자동 업데이트가 켜져 있을 때) > 앱에 들어 있는 것.
+final class TonePrompts: ObservableObject {
+    static let shared = TonePrompts()
+
+    static let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Ttobak", isDirectory: true)
+    /// 직접 고쳐 가며 시험하는 파일. 있으면 이것이 이깁니다.
+    static let localFile = folder.appendingPathComponent("tones.json")
+    private static let cacheFile = folder.appendingPathComponent("remote-tones.json")
+
+    @Published private(set) var current: TonePack.Choice
+    @Published private(set) var autoUpdate: Bool
+    /// 지금 받아 둔 것을 받은 때.
+    @Published private(set) var fetched: Date?
+
+    private let defaults: UserDefaults?
+    private let session = URLSession(configuration: .ephemeral)
+
+    private init() {
+        let d = UserDefaults.standard
+        defaults = d
+        autoUpdate = d.object(forKey: "toneUpdate") as? Bool ?? true
+        fetched = d.object(forKey: "tonesFetched") as? Date
+        current = TonePack.Choice(pack: .builtIn, origin: .builtIn)
+        reload()
+    }
+
+    /// 화면 미리보기 전용: 파일도 설정도 읽지 않습니다.
+    init(preview: TonePack.Choice, fetched: Date?) {
+        defaults = nil
+        autoUpdate = true
+        current = preview
+        self.fetched = fetched
+    }
+
+    /// 파일을 다시 읽습니다. 단축키를 누를 때마다 불러서, 고친 파일이 바로 반영됩니다.
+    func reload() {
+        guard defaults != nil else { return }
+        let choice = TonePack.choose(local: Self.read(Self.localFile), remote: Self.read(Self.cacheFile), remoteEnabled: autoUpdate)
+        if choice != current { current = choice }
+    }
+
+    /// 크기 제한보다 한 바이트만 더 읽습니다. 넘치면 검사에서 걸립니다.
+    private static func read(_ url: URL) -> Data? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        return (try? handle.read(upToCount: TonePack.maxBytes + 1)) ?? Data()
+    }
+
+    func setAutoUpdate(_ on: Bool) {
+        autoUpdate = on
+        defaults?.set(on, forKey: "toneUpdate")
+        reload()
+        if on { checkIfDue(atLaunch: true) }
+    }
+
+    /// 새 버전 확인과 같은 때에 부릅니다. 실패하면 마지막으로 받은 것을 그대로 씁니다.
+    func checkIfDue(atLaunch: Bool) {
+        guard autoUpdate, let defaults,
+              UpdateCheck.isDue(last: defaults.object(forKey: "tonesLastCheck") as? Date, now: Date(), atLaunch: atLaunch)
+        else { return }
+        defaults.set(Date(), forKey: "tonesLastCheck")
+        Task { @MainActor in
+            guard let data = try? await TonePack.download(session: session), self.autoUpdate else { return }
+            try? FileManager.default.createDirectory(at: Self.folder, withIntermediateDirectories: true)
+            guard (try? data.write(to: Self.cacheFile, options: .atomic)) != nil else { return }
+            self.fetched = Date()
+            defaults.set(self.fetched, forKey: "tonesFetched")
+            self.reload()
+        }
+    }
+
+    /// 설정 창에 보여 주는 한 줄.
+    var status: String {
+        let v = current.pack.version
+        if let problem = current.localProblem { return "내 파일(tones.json)을 못 써요: \(problem)" }
+        switch current.origin {
+        case .local: return "이 맥의 tones.json을 쓰고 있어요 · 버전 \(v)"
+        case .remote:
+            let when = fetched.map { " · \($0.formatted(.dateTime.month().day().hour().minute().locale(Locale(identifier: "ko_KR")))) 받음" } ?? ""
+            return "버전 \(v)\(when)"
+        case .builtIn: return "버전 \(v) · 앱에 들어 있는 것"
+        }
+    }
+}

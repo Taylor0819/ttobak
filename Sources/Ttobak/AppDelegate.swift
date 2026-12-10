@@ -85,8 +85,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // 자동 테스트 실행에서는 밖으로 요청을 보내지 않습니다 (지난번에 찾은 버전 안내만).
         guard ProcessInfo.processInfo.environment["TTOBAK_DEBUG"] != "1" else { announceUpdate(); return }
         Updates.shared.checkIfDue(atLaunch: true) { [weak self] in self?.announceUpdate() }
+        TonePrompts.shared.checkIfDue(atLaunch: true)
         // 30분마다 때가 됐는지만 봅니다. 실제 요청은 마지막 확인에서 하루가 지나야 나갑니다.
-        Timer.scheduledTimer(withTimeInterval: 30 * 60, repeats: true) { _ in Updates.shared.checkIfDue(atLaunch: false) }
+        Timer.scheduledTimer(withTimeInterval: 30 * 60, repeats: true) { _ in
+            Updates.shared.checkIfDue(atLaunch: false)
+            TonePrompts.shared.checkIfDue(atLaunch: false)
+        }
     }
 
     /// 켤 때와 다시 열 때. 교정 패널이 떠 있으면 그 위에 띄우지 않고 잠시 뒤에 다시 봅니다.

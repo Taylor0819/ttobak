@@ -29,7 +29,8 @@ enum Gallery {
             ("tone-1-work", { panel.toneBar = bar(.work, isDefault: false)
                               panel.showResult(.refine, source: src, result: "안녕하세요. 오늘은 날씨가 참 좋네요. 회의는 3시에 시작할 예정이니 참고 부탁드립니다.", hotKey: hk, otherReady: true) }),
             ("tone-0-flirt", { panel.toneBar = bar(.flirt, isDefault: false)
-                               panel.showResult(.refine, source: Tone.flirt.examples[0].before, result: Tone.flirt.examples[0].after, hotKey: hk, otherReady: true) }),
+                               let e = TonePack.builtIn.examples(.flirt)[0]
+                               panel.showResult(.refine, source: e.before, result: e.after, hotKey: hk, otherReady: true) }),
             ("tone-2-loading", { panel.toneBar = bar(.short, isDefault: false); panel.showLoading(.refine, hotKey: hk) }),
             ("tone-3-mine", { panel.toneBar = bar(.mine, custom: "담백하게")
                               panel.showResult(.refine, source: src, result: "안녕하세요. 날씨 좋네요. 회의는 3시에 시작해요.", hotKey: hk, otherReady: true) }),
@@ -105,8 +106,9 @@ enum Gallery {
         func ob(_ x: SettingsModel, trusted: Bool, tried: Set<String> = [], frame: DemoFrame = DemoScript.still) -> AnyView {
             AnyView(OnboardingView(model: x, finish: { _ in }, demoFrame: frame, trustedOverride: trusted, triedOverride: tried))
         }
-        func st(_ x: SettingsModel, ready: Bool = true, update: String? = nil, manual: Updates.Manual = .idle) -> AnyView {
-            AnyView(SettingsView(model: x, trustedOverride: ready, updates: Updates(preview: update, manual: manual)))
+        func st(_ x: SettingsModel, ready: Bool = true, update: String? = nil, manual: Updates.Manual = .idle,
+                prompts: TonePrompts = TonePrompts(preview: .init(pack: .builtIn, origin: .remote), fetched: Date())) -> AnyView {
+            AnyView(SettingsView(model: x, trustedOverride: ready, updates: Updates(preview: update, manual: manual), prompts: prompts))
         }
         let recording = m(.openrouter, key: "sk-or-v1-previewpreviewpreview", step: 0, check: .ok)
         recording.models[.openrouter] = "google/gemma-4-31b-it:free"
@@ -139,6 +141,12 @@ enum Gallery {
             ("settings-google", st(m(.google, key: key, step: 0)), Theme.settingsSize, "\(Brand.name) 설정"),
             ("settings-update", st(m(.openai, key: key, step: 0, check: .ok), update: "1.2.0"), Theme.settingsSize, "\(Brand.name) 설정"),
             ("settings-latest", st(m(.openai, key: key, step: 0, check: .ok), manual: .latest), Theme.settingsSize, "\(Brand.name) 설정"),
+            ("settings-tone-local", st(tab(toned(m(.openai, key: key, step: 0, check: .ok), .flirt)),
+                                       prompts: TonePrompts(preview: .init(pack: .builtIn, origin: .local), fetched: nil)),
+             Theme.settingsSize, "\(Brand.name) 설정"),
+            ("settings-tone-broken", st(tab(toned(m(.openai, key: key, step: 0, check: .ok), .flirt)),
+                                        prompts: TonePrompts(preview: .init(pack: .builtIn, origin: .builtIn, localProblem: "JSON 형식이 아니거나 schema가 없어요"), fetched: nil)),
+             Theme.settingsSize, "\(Brand.name) 설정"),
             ("settings-openrouter-recording", st(recording), Theme.settingsSize, "\(Brand.name) 설정"),
             ("settings-notready", st(m(.openrouter, key: "", step: 0), ready: false), Theme.settingsSize, "\(Brand.name) 설정"),
             ("picker-openai", AnyView(ModelPickerList(provider: .openai, selection: .constant("")) {}.background(Surface.page)), CGSize(width: 420, height: 470), ""),

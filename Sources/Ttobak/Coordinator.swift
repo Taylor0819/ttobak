@@ -55,6 +55,7 @@ final class Coordinator {
 
     func hotKeyPressed() {
         onHotKey?()
+        TonePrompts.shared.reload()      // 고친 말투 파일이 바로 반영되게
         if panel.isVisible, let s = session, AXField.isStillFocused(s) {
             if loading != nil { return }          // 요청 중에는 무시
             switchMode()
@@ -103,7 +104,7 @@ final class Coordinator {
         showLoading(m)
         let id = generation
         let tone = self.tone
-        let style = Style(tone, custom: customTone)
+        let style = Style(tone, custom: customTone, pack: TonePrompts.shared.current.pack)
         let config = AppSettings.shared.config()
         let source = s.source
         task = Task { [weak self] in
@@ -200,7 +201,9 @@ final class Coordinator {
 
     /// 말투 줄과 ← → 키는 AI 정제 쪽에서만.
     private func showTones() {
-        panel.toneBar = ToneBar(tones: Tone.available(custom: customTone), selected: tone, isDefault: tone == AppSettings.shared.tone)
+        let prompts = TonePrompts.shared.current
+        panel.toneBar = ToneBar(tones: Tone.available(custom: customTone), selected: tone, isDefault: tone == AppSettings.shared.tone,
+                                note: prompts.localProblem != nil ? "내 말투 파일 오류" : (prompts.origin == .local ? "내 말투 파일" : nil))
         setToneKeys(side == .refine)
     }
 

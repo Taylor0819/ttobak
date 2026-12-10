@@ -134,6 +134,7 @@ struct ToneBar: Equatable {
     var tones: [Tone]
     var selected: Tone
     var isDefault: Bool      // 지금 말투가 기본값인지 (아니면 ‘기본으로’가 보임)
+    var note: String? = nil  // 이 맥의 말투 파일을 쓰는 중이면 아랫줄에 알림
 }
 
 // MARK: - 패널 내용 (실제 패널·처음 안내 데모·미리보기가 함께 씀)
@@ -292,6 +293,7 @@ final class PanelCard: NSView {
                 let rewritten = tone.map { $0 != .basic } ?? false
                 append(textBody(rewritten ? streamingText(result) : render(ops, showDeletions: m == .correct)).view)
                 status = m == .correct ? "\(changes)곳 고침" : (rewritten ? "\(tone!.label) 말투로 다시 쓴 글" : "다듬은 글")
+                if rewritten, let note = toneBar?.note { status += " · \(note)" }
                 showTab = true
             }
         case .message(let text, let error, _):

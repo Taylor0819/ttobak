@@ -205,6 +205,7 @@ struct SettingsView: View {
     var openGuide: () -> Void = {}
     var trustedOverride: Bool? = nil                 // 미리보기 그림용
     var updates: Updates = .shared
+    var prompts: TonePrompts = .shared
     @State private var trustedLive = AXIsProcessTrusted()
     private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
@@ -222,7 +223,7 @@ struct SettingsView: View {
                         connectCard
                         UpdateCard(updates: updates)
                     } else {
-                        ToneSettings(model: model)
+                        ToneSettings(model: model, prompts: prompts)
                     }
                 }
                 .padding(.horizontal, 20)
@@ -477,21 +478,12 @@ struct SettingsView: View {
 
 // MARK: - 말투
 
-/// 말투마다의 예시. 정해 둔 글이라 요청을 보내지 않습니다.
+/// 말투마다의 예시. 정해 둔 글이라 요청을 보내지 않습니다. 기본이 아닌 말투의 예시는 말투 묶음(TonePack)에 있습니다.
 enum ToneExample {
-    static func before(_ tone: Tone) -> String {
-        // 썸톡은 날 선 말을 어떻게 돌려 말하는지 보여 줍니다.
-        tone == .flirt ? "너 진짜 왜 이렇게 못됐어? 내 말 이해 못 해??" : "내일 회의 3시로 바꿀수 있어? 자료가 아직 다 안됐어 미안"
-    }
-    static func after(_ tone: Tone) -> String? {
-        switch tone {
-        case .basic: return "내일 회의 3시로 바꿀 수 있어? 자료가 아직 다 안 됐어, 미안."
-        case .work: return "내일 회의를 3시로 변경할 수 있을까요? 자료가 아직 준비되지 않았습니다. 죄송합니다."
-        case .friendly: return "혹시 내일 회의 3시로 바꿔 줄 수 있어? 자료가 아직 덜 돼서 그래, 미안하고 고마워~"
-        case .short: return "내일 회의 3시 돼? 자료가 아직이야, 미안."
-        case .flirt: return "내 마음이 잘 전달이 안 된 것 같아서 조금 서운했어 ㅠㅠ 우리 다시 얘기해 볼 수 있을까?"
-        case .mine: return nil
-        }
+    private static let sample = "내일 회의 3시로 바꿀수 있어? 자료가 아직 다 안됐어 미안"
+    static func before(_ tone: Tone, _ pack: TonePack) -> String { pack.onboarding(tone)?.before ?? sample }
+    static func after(_ tone: Tone, _ pack: TonePack) -> String? {
+        tone == .basic ? "내일 회의 3시로 바꿀 수 있어? 자료가 아직 다 안 됐어, 미안." : pack.onboarding(tone)?.after
     }
 }
 
@@ -501,7 +493,7 @@ struct ToneList: View {
     var onDeep = false
 
     var body: some View {
-        VStack(spacing: onDeep ? 4 : 6) {
+        VStack(spacing: 4) {
             ForEach(Tone.available(custom: model.customTone), id: \.self) { t in
                 let on = model.tone == t
                 Button { model.pickTone(t) } label: {
@@ -515,7 +507,7 @@ struct ToneList: View {
                         Spacer(minLength: 0)
                         if on { Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.accentC) }
                     }
-                    .padding(.horizontal, 12).frame(height: onDeep ? 38 : 36)
+                    .padding(.horizontal, 12).frame(height: onDeep ? 38 : 31)
                     .background(RoundedRectangle(cornerRadius: 11, style: .continuous)
                         .fill(on ? Color.white : (onDeep ? Color.white.opacity(0.10) : Color.white.opacity(0.45))))
                     .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous)
@@ -533,11 +525,12 @@ struct ToneList: View {
 struct ToneBeforeAfter: View {
     let tone: Tone
     let custom: String
+    var pack: TonePack = .builtIn
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            box("쓴 글", ToneExample.before(tone), strong: false)
-            box("\(tone.label)", ToneExample.after(tone) ?? "‘\(Style.line(custom))’ 말투로 다듬어요.", strong: true)
+            box("쓴 글", ToneExample.before(tone, pack), strong: false)
+            box("\(tone.label)", ToneExample.after(tone, pack) ?? "‘\(Style.line(custom))’ 말투로 다듬어요.", strong: true)
         }
     }
 
@@ -572,26 +565,40 @@ struct CustomToneField: View {
 /// 설정 창의 말투 탭.
 struct ToneSettings: View {
     @ObservedObject var model: SettingsModel
+    @ObservedObject var prompts: TonePrompts
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 10) {
             card("sparkles", "AI 정제의 기본 말투") {
-                Text("단축키를 한 번 더 누르면 이 말투로 다듬어요. 첫 번째 맞춤법 교정은 말투를 바꾸지 않아요.")
+                Text("패널에서 말투를 바꾸면(← →) 그 글을 다시 보내요. 바꿀 때마다 요청이 한 번 더 나가요.")
                     .font(.system(size: 12)).foregroundStyle(Theme.ink2C).fixedSize(horizontal: false, vertical: true)
                 ToneList(model: model)
-                ToneBeforeAfter(tone: model.tone, custom: model.customTone)
+                ToneBeforeAfter(tone: model.tone, custom: model.customTone, pack: prompts.current.pack)
             }
             card("pencil", "내 말투") {
                 CustomToneField(model: model)
-                Text("한 줄을 적으면 ‘내 말투’가 목록과 패널에 생겨요.").font(.system(size: 12)).foregroundStyle(Theme.ink2C)
             }
-            HStack(spacing: 6) {
-                Image(systemName: "info.circle")
-                Text("패널에서 말투를 바꾸면(← →) 그 글을 다시 보내요. 바꿀 때마다 요청이 한 번 더 나가요.")
-                Spacer(minLength: 0)
-            }
-            .font(.system(size: 12)).foregroundStyle(Theme.ink2C).padding(.horizontal, 6)
+            promptCard
         }
+        .onAppear { prompts.reload() }
+    }
+
+    /// 말투 지시문을 어디서 가져와 쓰는지.
+    private var promptCard: some View {
+        let local = prompts.current.origin == .local || prompts.current.localProblem != nil
+        return HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("말투 지시문 자동 업데이트").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.inkC)
+                Text(prompts.status).font(.system(size: 11.5))
+                    .foregroundStyle(local ? Theme.accentC : Theme.ink2C).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Toggle("말투 지시문 자동 업데이트", isOn: Binding(get: { prompts.autoUpdate }, set: { prompts.setAutoUpdate($0) }))
+                .labelsHidden().toggleStyle(.switch).controlSize(.mini)
+        }
+        .help("앱을 켤 때와 하루 한 번 프로젝트의 GitHub에서 말투 지시문을 받아요. 글과 키는 보내지 않아요. 끄면 앱에 들어 있는 것을 써요.")
+        .padding(.horizontal, 18).frame(height: 54)
+        .glass(.onLight, radius: 20)
     }
 
     private func card<C: View>(_ symbol: String, _ title: String, @ViewBuilder _ content: () -> C) -> some View {

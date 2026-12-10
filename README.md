@@ -151,7 +151,8 @@ In setup step 1 or **Settings → 교정 단축키**, click **단축키 바꾸�
 - **Only when you press the hotkey** does Ttobak read that field's text (or the selected part). Your normal typing is never read or sent.
 - The text goes **straight from your Mac to the provider you chose** (OpenAI, Anthropic, Google, Grok or OpenRouter), with only the correction instruction and the model name. There is no Ttobak server in between, and the maker cannot see your key or your text.
 - API keys are stored only in the macOS **Keychain** (service `ttobak`).
-- At launch and once a day Ttobak asks **GitHub** whether there is a new version. It sends no text and no key, and you can turn it off (**설정 → 새 버전 확인**). It only tells you; it never downloads or installs anything by itself.
+- At launch and once a day Ttobak asks **GitHub** whether there is a new version. It sends no text and no key, and you can turn it off (**설정 → 새 버전 확인**). It only tells you; it never downloads or installs a new version by itself.
+- In versions after 1.3.0 it also downloads the **tone instructions** ([`prompts/tones.json`](prompts/tones.json)) from this project's GitHub at the same times, sending nothing with the request. That means whoever controls this repository controls how the 회사, 친근하게, 짧게 and 썸톡 tones rewrite text. The file cannot change the spelling correction, where your text goes or the app's fixed safety rules, and you can turn it off (**설정 → 말투 → 말투 지시문 자동 업데이트**). [What the app checks](docs/security.md#downloaded-tone-instructions).
 
 #### Accessibility permission
 
@@ -316,7 +317,8 @@ API 요금은 각 회사가 청구하며, 채팅 구독과는 따로입니다. *
 - **단축키를 누를 때만** 그 입력창의 글(선택한 부분이 있으면 그 부분만)을 읽습니다. 평소 타이핑은 읽지도 보내지도 않습니다.
 - 읽은 글은 고치라는 지시문, 모델 이름과 함께 **이 맥에서 고른 곳(OpenAI·Anthropic·Google·Grok·OpenRouter 중 하나)으로 바로** 갑니다. 중간에 또박 서버는 없고, 만든 사람은 키도 글도 볼 수 없습니다.
 - API 키는 이 맥의 **키체인**(서비스 이름 `ttobak`)에만 저장됩니다.
-- 앱을 켤 때와 하루 한 번 **GitHub**에 새 버전이 있는지 확인합니다. 글과 키는 보내지 않고, 끌 수 있습니다(**설정 → 새 버전 확인**). 알려 주기만 하고 저절로 받거나 설치하지 않습니다.
+- 앱을 켤 때와 하루 한 번 **GitHub**에 새 버전이 있는지 확인합니다. 글과 키는 보내지 않고, 끌 수 있습니다(**설정 → 새 버전 확인**). 알려 주기만 하고 새 버전을 저절로 받거나 설치하지 않습니다.
+- 1.3.0 다음 버전부터는 같은 때에 이 프로젝트의 GitHub에서 **말투 지시문**([`prompts/tones.json`](prompts/tones.json))도 받습니다. 요청에는 아무것도 싣지 않습니다. 다만 이 저장소를 쥔 사람이 회사·친근하게·짧게·썸톡이 글을 어떻게 바꿀지 정한다는 뜻입니다. 이 파일은 맞춤법 교정, 글을 보내는 곳, 앱의 안전 규칙은 바꿀 수 없고, 끌 수 있습니다(**설정 → 말투 → 말투 지시문 자동 업데이트**). [앱이 검사하는 것](docs/security.md#내려받는-말투-지시문).
 
 #### 손쉬운 사용 권한
 

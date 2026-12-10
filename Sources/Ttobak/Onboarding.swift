@@ -209,6 +209,7 @@ struct OnboardingView: View {
     var triedOverride: Set<String>? = nil            // 미리보기 그림용
     var staleOverride: Bool? = nil                   // 미리보기 그림용
     var removalOverride: Removal? = nil              // 미리보기 그림용
+    var prompts: TonePrompts = .shared
     /// 업데이트 뒤 ‘예전 권한 지우기’의 진행.
     enum Removal { case idle, running, done, failed }
     @State private var removalLive: Removal = .idle
@@ -743,7 +744,7 @@ struct OnboardingView: View {
             .padding(.horizontal, 6)
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "arrow.down.circle").font(.system(size: 12))
-                Text("새 버전이 있는지 앱을 켤 때와 하루 한 번 GitHub에 확인해요. 글과 키는 보내지 않고, 설정에서 끌 수 있어요.")
+                Text("앱을 켤 때와 하루 한 번 GitHub에서 새 버전과 말투 지시문을 받아요. 글과 키는 보내지 않고, 설정에서 끌 수 있어요. 지시문을 받으면 말투의 결과는 이 프로젝트 관리자가 바꿀 수 있어요.")
                     .font(.system(size: 11.5)).fixedSize(horizontal: false, vertical: true)
             }
             .foregroundStyle(.white.opacity(0.8))
@@ -780,7 +781,7 @@ struct OnboardingView: View {
 
     private var toneStage: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ToneBeforeAfter(tone: model.tone, custom: model.customTone)
+            ToneBeforeAfter(tone: model.tone, custom: model.customTone, pack: prompts.current.pack)
                 .animation(motion, value: model.tone)
             Spacer(minLength: 0)
             Text("원하는 말투가 없으면 직접 적어도 돼요.").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.85))
