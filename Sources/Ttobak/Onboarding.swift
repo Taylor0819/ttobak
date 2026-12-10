@@ -509,8 +509,8 @@ struct OnboardingView: View {
 
     private var connectRows: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Button { pickProvider(.openai) } label: {
-                GuideRow(symbol: "key", title: "OpenAI", sub: "API 키를 붙여 넣어요", on: model.provider == .openai)
+            Button { pickProvider(model.lastDirect) } label: {
+                GuideRow(symbol: "key", title: "API 키", sub: "OpenAI·Anthropic·Google·Grok", on: model.provider != .openrouter)
             }.buttonStyle(.plain)
             Button { pickProvider(.openrouter) } label: {
                 GuideRow(symbol: "globe", title: "OpenRouter", sub: "브라우저로 로그인 · 무료 모델도 있어요", on: model.provider == .openrouter)
@@ -532,34 +532,31 @@ struct OnboardingView: View {
 
     private var connectStage: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if model.provider == .openai {
-                stageLabel("OpenAI API 키")
-                keyField(text: $model.openaiKey, prompt: "sk-...", link: "https://platform.openai.com/api-keys")
+            if model.provider != .openrouter {
+                CompanyPicker(model: model, onDeep: true).padding(.bottom, 2)
+                stageLabel("\(model.provider.displayName) API 키")
+                keyField(text: model.keyBinding(model.provider), prompt: model.provider.keyPrompt, link: model.provider.keyPage)
+                    .id(model.provider)
             } else {
                 stageLabel("OpenRouter")
                 HStack(spacing: 12) {
-                    Button(model.openrouterKey.isEmpty ? "브라우저로 로그인" : "다시 로그인") { model.signInOpenRouter() }
+                    Button((model.keys[.openrouter] ?? "").isEmpty ? "브라우저로 로그인" : "다시 로그인") { model.signInOpenRouter() }
                         .buttonStyle(CapsulePrimaryStyle(onDeep: true, height: 38))
                     Text("로그인하면 키가 자동으로 들어와요.").font(.system(size: 12.5)).foregroundStyle(.white.opacity(0.8))
                 }
-                keyField(text: $model.openrouterKey, prompt: "또는 키 붙여 넣기 (sk-or-...)", link: "https://openrouter.ai/settings/keys", height: 34)
+                keyField(text: model.keyBinding(.openrouter), prompt: "또는 키 붙여 넣기 (sk-or-...)", link: Provider.openrouter.keyPage, height: 34)
             }
             HStack(spacing: 0) {
                 Text("모델").font(.system(size: 12, weight: .semibold))
                 Text(" · 100만 토큰당 입력 · 출력").font(.system(size: 12))
             }
             .foregroundStyle(.white.opacity(0.86)).padding(.top, 4)
-            Group {
-                if model.provider == .openai {
-                    ModelPickerField(provider: .openai, modelID: $model.openaiModel, compact: true)
-                } else {
-                    ModelPickerField(provider: .openrouter, modelID: $model.openrouterModel, compact: true)
-                }
-            }
-            .padding(.horizontal, 14).frame(height: 48)
-            .whitePlate(radius: 11)
-            .onChange(of: model.openaiModel) { _, _ in model.check = .unchecked }
-            .onChange(of: model.openrouterModel) { _, _ in model.check = .unchecked }
+            ModelPickerField(provider: model.provider, modelID: model.modelBinding(model.provider),
+                             apiKey: model.keys[model.provider] ?? "", compact: true)
+                .id(model.provider)
+                .padding(.horizontal, 14).frame(height: 48)
+                .whitePlate(radius: 11)
+                .onChange(of: model.models) { _, _ in model.check = .unchecked }
             HStack(spacing: 12) {
                 Button("키 확인") { model.checkKey() }
                     .buttonStyle(CapsulePrimaryStyle(onDeep: true, height: 38))

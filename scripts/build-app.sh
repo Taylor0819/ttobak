@@ -80,7 +80,8 @@ PLIST
 # 손쉬운 사용 권한을 한 번 더 켜야 합니다.
 IDENTITY="${TTOBAK_SIGN_IDENTITY:--}"
 echo "▸ 서명 (${IDENTITY})"
-codesign --force --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$APP" 2>&1 | grep -v "replacing existing signature" || true
+# --options runtime(강화된 런타임): 다른 프로그램이 또박에 코드를 끼워 넣어 손쉬운 사용 권한을 빌려 쓰지 못하게.
+codesign --force --options runtime --sign "$IDENTITY" --identifier "$BUNDLE_ID" "$APP" 2>&1 | grep -v "replacing existing signature" || true
 
 echo "▸ 확인"
 plutil -lint "$APP/Contents/Info.plist" >/dev/null

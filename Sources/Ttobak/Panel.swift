@@ -109,14 +109,42 @@ private func hstack(_ views: [NSView], spacing: CGFloat, align: NSLayoutConstrai
 
 enum PanelContent {
     case loading(Mode)
+    case streaming(Mode, String)
     case result(mode: Mode, source: String, result: String, otherReady: Bool)
     case message(String, isError: Bool, mode: Mode?)
+}
+
+/// 앱이 앞에 있지 않아도 첫 클릭을 받는 글자 버튼 (패널은 포커스를 가져가지 않습니다).
+private final class LinkButton: NSButton {
+    var onClick: () -> Void = {}
+    convenience init(_ title: String, onClick: @escaping () -> Void) {
+        self.init(frame: .zero)
+        isBordered = false
+        attributedTitle = NSAttributedString(string: title, attributes: [
+            .font: NSFont.systemFont(ofSize: 12, weight: .semibold), .foregroundColor: Theme.accent])
+        target = self
+        action = #selector(clicked)
+        self.onClick = onClick
+    }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    @objc private func clicked() { onClick() }
 }
 
 /// 흰 카드 하나. 내용(상태)을 받아 그립니다.
 final class PanelCard: NSView {
     private let stack = NSStackView()
     var hotKeyText = "⌃⌥K"
+    /// 크게 보기: 넓고 높은 카드.
+    var expanded = false
+    var expandedSize = CGSize(width: 760, height: 640)
+    var onToggleExpand: () -> Void = {}
+    var width: CGFloat { expanded ? expandedSize.width : Theme.panelWidth }
+    private var maxBodyHeight: CGFloat { expanded ? max(Theme.panelMaxBodyHeight, expandedSize.height - 90) : Theme.panelMaxBodyHeight }
+    private var inner: CGFloat { width - 2 * Theme.panelBodyInsetX }
+    private var widthConstraint: NSLayoutConstraint!
+    private var overflowing = false
+    /// 스트리밍 중인 본문. 글자가 올 때마다 카드를 새로 그리지 않고 여기만 바꿉니다.
+    private var live: (mode: Mode, view: NSTextView, height: NSLayoutConstraint, width: CGFloat)?
 
     init() {
         super.init(frame: NSRect(x: 0, y: 0, width: Theme.panelWidth, height: 120))
@@ -131,26 +159,36 @@ final class PanelCard: NSView {
         stack.spacing = 0
         stack.translatesAutoresizingMaskIntoConstraints = false
         addSubview(stack)
+        widthConstraint = stack.widthAnchor.constraint(equalToConstant: Theme.panelWidth)
         NSLayoutConstraint.activate([
             stack.leadingAnchor.constraint(equalTo: leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: trailingAnchor),
             stack.topAnchor.constraint(equalTo: topAnchor),
-            stack.widthAnchor.constraint(equalToConstant: Theme.panelWidth),
+            widthConstraint,
         ])
     }
     required init?(coder: NSCoder) { fatalError() }
 
     var fittingHeight: CGFloat { ceil(stack.fittingSize.height) }
-    override var intrinsicContentSize: NSSize { NSSize(width: Theme.panelWidth, height: fittingHeight) }
+    override var intrinsicContentSize: NSSize { NSSize(width: width, height: fittingHeight) }
 
 
     func render(_ content: PanelContent) {
+        if case .streaming(let m, let text) = content, let live, live.mode == m, live.width == width {
+            update(live.view, live.height, with: text)
+            layoutSubtreeIfNeeded()
+            return
+        }
+        live = nil
+        overflowing = false
+        widthConstraint.constant = width
         stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
 
         // 머리줄: 맞춤법 | AI 정제 + 전환 키
         let mode: Mode? = {
             switch content {
             case .loading(let m): return m
+            case .streaming(let m, _): return m
             case .result(let m, _, _, _): return m
             case .message(_, _, let m): return m
             }
@@ -168,7 +206,10 @@ final class PanelCard: NSView {
         } else {
             let next = (mode ?? .correct).other
             let sw = hstack([KeyCapView(hotKeyText), label("\(next.label)로", font: Theme.switchFont, color: Theme.ink2)], spacing: 5)
-            if case .loading = content { sw.alphaValue = 0.4 }   // 요청 중에는 단축키를 받지 않음
+            switch content {
+            case .loading, .streaming: sw.alphaValue = 0.4       // 요청 중에는 단축키를 받지 않음
+            default: break
+            }
             let spacer = NSView()
             spacer.setContentHuggingPriority(.init(1), for: .horizontal)
             headRow = hstack([segment, spacer, sw], spacing: 6)
@@ -185,6 +226,13 @@ final class PanelCard: NSView {
             append(skeleton())
             status = m == .correct ? "맞춤법 확인 중…" : "AI로 다듬는 중…"
             spinning = true
+        case .streaming(let m, let text):
+            let (view, tv, height) = textBody(streamingText(text))
+            append(view)
+            live = (m, tv, height, width)
+            update(tv, height, with: text)
+            status = m == .correct ? "고치는 중…" : "다듬는 중…"
+            spinning = true
         case .result(let m, let source, let result, _):
             let ops = Diff.compute(source, result)
             let changes = Diff.changeCount(ops)
@@ -195,25 +243,28 @@ final class PanelCard: NSView {
                 append(padded(row, NSEdgeInsets(top: 8, left: Theme.panelBodyInsetX, bottom: 14, right: Theme.panelBodyInsetX)))
                 status = m == .correct ? "맞춤법·띄어쓰기 모두 맞음" : ""
             } else {
-                append(textBody(render(ops, showDeletions: m == .correct)))
+                append(textBody(render(ops, showDeletions: m == .correct)).view)
                 status = m == .correct ? "\(changes)곳 고침" : "다듬은 글"
                 showTab = true
             }
         case .message(let text, let error, _):
             let msg = label(text, font: Theme.messageFont, color: Theme.ink, wrap: true)
-            msg.preferredMaxLayoutWidth = Theme.panelWidth - 2 * Theme.panelBodyInsetX - 30
+            msg.preferredMaxLayoutWidth = inner - 30
             let row = hstack([BadgeView(ok: false), msg], spacing: 10, align: .top)
             if !error { row.arrangedSubviews.first?.isHidden = true }
             append(padded(row, NSEdgeInsets(top: 8, left: Theme.panelBodyInsetX, bottom: 14, right: Theme.panelBodyInsetX)))
         }
-        append(foot(status: status, spinning: spinning, showTab: showTab))
+        // 크게 보기 버튼: 결과가 넘칠 때(또는 이미 크게 보는 중)만.
+        var canExpand = false
+        if case .result = content { canExpand = expanded || overflowing }
+        append(foot(status: status, spinning: spinning, showTab: showTab, canExpand: canExpand))
         layoutSubtreeIfNeeded()
     }
 
     private func append(_ v: NSView) {
         stack.addArrangedSubview(v)
         v.translatesAutoresizingMaskIntoConstraints = false
-        v.widthAnchor.constraint(equalToConstant: Theme.panelWidth).isActive = true
+        v.widthAnchor.constraint(equalToConstant: width).isActive = true
     }
 
     private func add(_ child: NSView, to parent: NSView, insets: NSEdgeInsets) {
@@ -244,7 +295,6 @@ final class PanelCard: NSView {
     private func skeleton() -> NSView {
         let v = NSView()
         let widths: [CGFloat] = [0.96, 0.62]
-        let inner = Theme.panelWidth - 2 * Theme.panelBodyInsetX
         var y: CGFloat = 0
         var bars: [NSView] = []
         for w in widths {
@@ -274,8 +324,26 @@ final class PanelCard: NSView {
         return v
     }
 
-    private func textBody(_ attr: NSAttributedString) -> NSView {
-        let inner = Theme.panelWidth - 2 * Theme.panelBodyInsetX
+    private func streamingText(_ s: String) -> NSAttributedString {
+        let para = NSMutableParagraphStyle()
+        para.minimumLineHeight = 25
+        para.lineBreakStrategy = .hangulWordPriority
+        let shown = s.replacingOccurrences(of: "<text>\n", with: "").replacingOccurrences(of: "\n</text>", with: "")
+        return NSAttributedString(string: shown, attributes: [.font: Theme.bodyFont, .foregroundColor: Theme.ink, .paragraphStyle: para])
+    }
+
+    /// 새로 온 글을 넣고, 넘치면 맨 아래를 따라갑니다.
+    private func update(_ tv: NSTextView, _ height: NSLayoutConstraint, with text: String) {
+        tv.textStorage?.setAttributedString(streamingText(text))
+        tv.layoutManager?.ensureLayout(for: tv.textContainer!)
+        let h = max(25, ceil(tv.layoutManager?.usedRect(for: tv.textContainer!).height ?? 25))
+        tv.frame.size.height = h
+        height.constant = min(h, maxBodyHeight)
+        layoutSubtreeIfNeeded()
+        tv.scrollToEndOfDocument(nil)
+    }
+
+    private func textBody(_ attr: NSAttributedString) -> (view: NSView, text: NSTextView, height: NSLayoutConstraint) {
         let tv = NSTextView(frame: NSRect(x: 0, y: 0, width: inner, height: 10))
         tv.isEditable = false
         tv.isSelectable = false
@@ -289,16 +357,19 @@ final class PanelCard: NSView {
         let scroll = NSScrollView()
         scroll.documentView = tv
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = h > Theme.panelMaxBodyHeight
+        overflowing = h > maxBodyHeight
+        scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.borderType = .noBorder
         tv.frame.size = NSSize(width: inner, height: h)
-        scroll.heightAnchor.constraint(equalToConstant: min(h, Theme.panelMaxBodyHeight)).isActive = true
-        return padded(scroll, NSEdgeInsets(top: 6, left: Theme.panelBodyInsetX, bottom: 12, right: Theme.panelBodyInsetX))
+        let height = scroll.heightAnchor.constraint(equalToConstant: min(h, maxBodyHeight))
+        height.isActive = true
+        let view = padded(scroll, NSEdgeInsets(top: 6, left: Theme.panelBodyInsetX, bottom: 12, right: Theme.panelBodyInsetX))
             .withWidth(inner, of: scroll)
+        return (view, tv, height)
     }
 
-    private func foot(status: String, spinning: Bool, showTab: Bool) -> NSView {
+    private func foot(status: String, spinning: Bool, showTab: Bool, canExpand: Bool) -> NSView {
         let v = NSView()
         v.wantsLayer = true
         let line = NSView()
@@ -316,6 +387,9 @@ final class PanelCard: NSView {
             left.append(sp)
         }
         left.append(label(status, font: Theme.smallFont, color: Theme.ink2))
+        if canExpand {
+            left.append(LinkButton(expanded ? "⤡ 작게 보기" : "⤢ 크게 보기") { [weak self] in self?.onToggleExpand() })
+        }
         var keys: [NSView] = []
         if showTab {
             keys += [KeyCapView("Tab", primary: true), label("적용", font: Theme.smallFont, color: Theme.ink2)]
@@ -414,6 +488,7 @@ final class Panel {
     private let panel: NSPanel
     private let card = PanelCard()
     private var anchor: (field: CGRect?, caret: CGRect?, mouse: CGPoint) = (nil, nil, .zero)
+    private var shown: PanelContent?
     var hotKeyText = "⌃⌥K"
     /// 화면 밖에 그리기 (스냅숏 전용).
     var offscreen = false
@@ -436,30 +511,55 @@ final class Panel {
         panel.appearance = NSAppearance(named: .aqua)
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
         panel.contentView = card
+        card.onToggleExpand = { [weak self] in
+            guard let self, let content = self.shown else { return }
+            self.card.expanded.toggle()
+            self.show(content)
+        }
     }
 
     func setAnchor(field: CGRect?, caret: CGRect?) { anchor = (field, caret, NSEvent.mouseLocation) }
 
     func showLoading(_ mode: Mode, hotKey: String) { hotKeyText = hotKey; show(.loading(mode)) }
+    func showStreaming(_ mode: Mode, text: String, hotKey: String) { hotKeyText = hotKey; show(.streaming(mode, text)) }
     func showResult(_ mode: Mode, source: String, result: String, hotKey: String, otherReady: Bool) {
         hotKeyText = hotKey
         show(.result(mode: mode, source: source, result: result, otherReady: otherReady))
     }
     func showMessage(_ text: String, isError: Bool, mode: Mode? = nil) { show(.message(text, isError: isError, mode: mode)) }
-    func hide() { panel.orderOut(nil) }
+    func hide() {
+        card.expanded = false
+        panel.orderOut(nil)
+    }
 
     func show(_ content: Content) {
+        shown = content
         card.hotKeyText = hotKeyText
+        let screen = anchorScreen.visibleFrame
+        card.expandedSize = CGSize(width: min(760, screen.width - 40), height: min(720, screen.height - 40))
         card.render(content)
         present()
     }
 
     private func present() {
         let height = card.fittingHeight
-        let size = NSSize(width: Theme.panelWidth, height: height)
-        let frame = offscreen ? NSRect(origin: NSPoint(x: -6000, y: -6000), size: size) : placement(size: size)
+        let size = NSSize(width: card.width, height: height)
+        let frame: NSRect
+        if offscreen {
+            frame = NSRect(origin: NSPoint(x: -6000, y: -6000), size: size)
+        } else if card.expanded {
+            let vis = anchorScreen.visibleFrame      // 크게 보기는 화면 가운데
+            frame = NSRect(x: vis.midX - size.width / 2, y: max(vis.minY, vis.midY - height / 2), width: size.width, height: height)
+        } else {
+            frame = placement(size: size)
+        }
         panel.setFrame(frame, display: true)
         panel.orderFrontRegardless()
+    }
+
+    /// 단축키를 누른 곳이 있는 화면.
+    private var anchorScreen: NSScreen {
+        NSScreen.screens.first { $0.frame.contains(anchor.mouse) } ?? NSScreen.main ?? NSScreen.screens[0]
     }
 
     /// 입력창 바로 아래. 화면 밖으로 나가면 커서 줄 아래, 그래도 안 되면 위쪽에 둡니다.

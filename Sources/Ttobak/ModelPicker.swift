@@ -1,22 +1,30 @@
 import SwiftUI
 import TtobakCore
 
-/// OpenRouter 공개 모델 목록. 한 번 받아 두고 다시 씁니다.
+/// 받아 온 모델 목록. 회사(와 키)마다 한 번 받아 두고 다시 씁니다.
 @MainActor
-final class OpenRouterCatalog: ObservableObject {
-    static let shared = OpenRouterCatalog()
-    @Published var models: [ModelInfo] = []
-    @Published var loading = false
-    @Published var error: String?
+final class ModelStore: ObservableObject {
+    static let shared = ModelStore()
+    @Published var lists: [Provider: [ModelInfo]] = [:]
+    @Published var loading: Set<Provider> = []
+    @Published var errors: [Provider: String] = [:]
+    private var loadedKey: [Provider: String] = [:]
 
-    func loadIfNeeded() {
-        guard models.isEmpty, !loading else { return }
-        loading = true
-        error = nil
+    func loadIfNeeded(_ p: Provider, apiKey: String) {
+        let key = p == .openrouter ? "" : apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        if p != .openrouter && key.isEmpty { lists[p] = nil; errors[p] = nil; loadedKey[p] = nil; return }
+        guard !loading.contains(p), loadedKey[p] != key || lists[p] == nil else { return }
+        loading.insert(p)
+        errors[p] = nil
+        loadedKey[p] = key
         Task {
-            do { models = try await ModelCatalog.fetchOpenRouter() }
-            catch { self.error = "모델 목록을 받지 못했어요. 아래에 id를 직접 넣을 수 있어요." }
-            loading = false
+            do {
+                lists[p] = try await ModelCatalog.fetch(provider: p, apiKey: key, baseURL: AppSettings.baseOverride(for: p))
+            } catch {
+                lists[p] = nil
+                errors[p] = "모델 목록을 받지 못했어요. 키를 확인하거나 아래에 id를 직접 넣어 주세요."
+            }
+            loading.remove(p)
         }
     }
 }
@@ -26,14 +34,14 @@ final class OpenRouterCatalog: ObservableObject {
 struct ModelPickerField: View {
     let provider: Provider
     @Binding var modelID: String          // 빈 문자열 = 기본 모델
+    var apiKey = ""                       // 이 키로 쓸 수 있는 모델 목록을 받아 옵니다
     var compact = false
     @State private var showing = false
-    @ObservedObject private var catalog = OpenRouterCatalog.shared
+    @ObservedObject private var store = ModelStore.shared
 
     private var effectiveID: String { modelID.trimmingCharacters(in: .whitespaces).isEmpty ? provider.defaultModel : modelID }
     private var info: ModelInfo? {
-        let pool = provider == .openai ? ModelCatalog.openAIRecommended : catalog.models
-        return pool.first { $0.id == effectiveID }
+        (ModelCatalog.recommended(for: provider) + (store.lists[provider] ?? [])).first { $0.id == effectiveID }
     }
 
     var body: some View {
@@ -67,9 +75,9 @@ struct ModelPickerField: View {
             Spacer(minLength: 0)
             Button("바꾸기…") { showing = true }.buttonStyle(CapsuleSecondaryStyle(place: compact ? .inField : .light))
         }
-        .onAppear { if provider == .openrouter { catalog.loadIfNeeded() } }
+        .onAppear { if provider == .openrouter { store.loadIfNeeded(provider, apiKey: apiKey) } }
         .popover(isPresented: $showing, arrowEdge: .bottom) {
-            ModelPickerList(provider: provider, selection: $modelID) { showing = false }
+            ModelPickerList(provider: provider, selection: $modelID, apiKey: apiKey) { showing = false }
         }
     }
 
@@ -96,50 +104,54 @@ struct ModelTags: View {
 struct ModelPickerList: View {
     let provider: Provider
     @Binding var selection: String
+    var apiKey = ""
     var close: () -> Void
     var initialQuery = ""                       // 미리보기 그림용
-    @ObservedObject private var catalog = OpenRouterCatalog.shared
+    @ObservedObject private var store = ModelStore.shared
     @State private var query = ""
     @State private var freeOnly = false
     @State private var custom = ""
 
     private var recommended: [ModelInfo] {
-        provider == .openai ? ModelCatalog.openAIRecommended : ModelCatalog.openRouterRecommended(from: catalog.models)
+        provider == .openrouter ? ModelCatalog.openRouterRecommended(from: fetched) : ModelCatalog.recommended(for: provider)
     }
-    private var all: [ModelInfo] {
-        provider == .openai ? [] : ModelCatalog.filter(catalog.models, query: query, freeOnly: freeOnly)
-    }
+    private var fetched: [ModelInfo] { store.lists[provider] ?? [] }
+    private var all: [ModelInfo] { ModelCatalog.filter(fetched, query: query, freeOnly: freeOnly) }
+    private var isLoading: Bool { store.loading.contains(provider) }
     private var shownRecommended: [ModelInfo] { ModelCatalog.filter(recommended, query: query, freeOnly: freeOnly) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if provider == .openrouter {
                 HStack(spacing: 12) {
                     HStack(spacing: 7) {
                         Image(systemName: "magnifyingglass").foregroundStyle(Theme.ink2C)
                         TextField("", text: $query, prompt: Text("검색 (예: gemma, gpt, claude)").foregroundStyle(Theme.ink3C))
                             .textFieldStyle(.plain).font(.system(size: 13.5)).foregroundStyle(Theme.inkC)
-                        if !catalog.models.isEmpty {
-                            Text("\(all.count) / \(catalog.models.count)").font(.system(size: 12)).monospacedDigit().foregroundStyle(Theme.ink3C)
+                        if !fetched.isEmpty {
+                            Text("\(all.count) / \(fetched.count)").font(.system(size: 12)).monospacedDigit().foregroundStyle(Theme.ink3C)
                         }
                     }
                     .padding(.horizontal, 11).frame(height: 34)
                     .background(RoundedRectangle(cornerRadius: 11).fill(.white))
                     .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(Theme.accentC, lineWidth: 1))
                     .overlay(RoundedRectangle(cornerRadius: 11).inset(by: -3.5).stroke(Surface.tint, lineWidth: 3.5))
-                    Toggle("무료만", isOn: $freeOnly).toggleStyle(.switch).controlSize(.mini).font(.system(size: 13))
+                    if provider == .openrouter {
+                        Toggle("무료만", isOn: $freeOnly).toggleStyle(.switch).controlSize(.mini).font(.system(size: 13))
+                    }
                 }
                 .padding(.horizontal, 2).padding(.bottom, 10)
-            }
             List {
                 Section { ForEach(shownRecommended) { row($0) } } header: { sectionHeader("추천", count: nil, spinning: false) }
-                if provider == .openrouter {
-                    Section {
-                        if let e = catalog.error { StatusLine(kind: .bad, text: e) }
-                        ForEach(all) { row($0) }
-                    } header: {
-                        sectionHeader(query.isEmpty ? "전체" : "검색 결과", count: catalog.loading ? nil : all.count, spinning: catalog.loading)
+                Section {
+                    if let e = store.errors[provider] { StatusLine(kind: .bad, text: e) }
+                    if provider != .openrouter && apiKey.trimmingCharacters(in: .whitespaces).isEmpty {
+                        Text("API 키를 넣으면 그 키로 쓸 수 있는 모델이 모두 나와요.")
+                            .font(.system(size: 12)).foregroundStyle(Theme.ink2C).listRowSeparator(.hidden)
                     }
+                    ForEach(all) { row($0) }
+                } header: {
+                    sectionHeader(!query.isEmpty ? "검색 결과" : provider == .openrouter ? "전체" : "내 키로 쓸 수 있는 모델",
+                                  count: isLoading || fetched.isEmpty ? nil : all.count, spinning: isLoading)
                 }
             }
             .listStyle(.plain)
@@ -157,8 +169,8 @@ struct ModelPickerList: View {
                     .disabled(custom.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .padding(.top, 10)
-            Text(provider == .openai
-                 ? "OpenAI의 다른 모델은 id를 직접 넣으세요 (developers.openai.com의 모델 목록 참고)."
+            Text(provider != .openrouter
+                 ? "가격은 추천 모델만 표시해요. 나머지는 \(provider.displayName) 가격표를 확인해 주세요."
                  : "가격은 OpenRouter 공개 목록 기준. 무료 모델은 요청 한도가 있고, 보낸 글을 제공사가 기록하거나 학습에 쓸 수 있어요.")
                 .font(.system(size: 12)).foregroundStyle(Theme.ink2C).fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 7).padding(.horizontal, 2)
@@ -166,10 +178,10 @@ struct ModelPickerList: View {
         .padding(12)
         .environment(\.colorScheme, .light)
         .tint(Theme.accentC)
-        .frame(width: 420, height: provider == .openai ? 340 : 470)
+        .frame(width: 420, height: 470)
         .onAppear {
             if query.isEmpty { query = initialQuery }
-            if provider == .openrouter { catalog.loadIfNeeded() }
+            store.loadIfNeeded(provider, apiKey: apiKey)
         }
     }
 
@@ -251,6 +263,12 @@ enum DataNotice {
         switch p {
         case .openai:
             return "OpenAI 공개 정책: API로 보낸 글은 기본적으로 모델 학습에 쓰이지 않고, 남용 감시를 위해 최대 30일 보관돼요."
+        case .anthropic:
+            return "Anthropic 공개 문서: 허락 없이는 API로 보낸 글을 모델 학습에 쓰지 않아요. 보관 기간은 Anthropic 정책을 확인해 주세요."
+        case .google:
+            return "Google 약관: 무료 구간으로 보낸 글은 제품 개선에 쓰이고 사람이 읽을 수 있어요. 결제를 켠 계정은 개선에 쓰지 않아요."
+        case .xai:
+            return "Grok(xAI)의 학습·보관 정책은 확인하지 못했어요. 쓰기 전에 xAI 약관을 직접 확인해 주세요."
         case .openrouter:
             return "OpenRouter는 모델 뒤의 제공사마다 기록·학습 정책이 달라요. 무료(:free) 모델은 보낸 글을 기록하거나 학습에 쓸 수 있어요. openrouter.ai/settings/privacy에서 학습하는 제공사를 막을 수 있어요(유료·무료 설정이 따로 있어요)."
         }

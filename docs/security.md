@@ -19,9 +19,10 @@ All of this is in [`Sources/Ttobak/AXField.swift`](../Sources/Ttobak/AXField.swi
 
 ### What is sent, and where
 
-- Only the text being corrected, the instruction to correct it and the chosen model name go **directly from your Mac** to the provider you chose (OpenAI or OpenRouter). OpenRouter also receives the app name (`Ttobak`) and this repository's address as headers, which OpenRouter uses to identify the app.
+- Only the text being corrected, the instruction to correct it and the chosen model name go **directly from your Mac** to the provider you chose (OpenAI, Anthropic, Google, Grok or OpenRouter). OpenRouter also receives the app name (`Ttobak`) and this repository's address as headers, which OpenRouter uses to identify the app.
 - There is no Ttobak server in between. The person who made Ttobak cannot see your key or your text.
 - **키 확인 (Check key)** in the setup sends the two-character word "확인".
+- Opening the model list asks the chosen provider which models your key can use (no text is sent).
 - API keys are stored only in the macOS **Keychain** (service `ttobak`), never in the repository or a settings file.
 
 ---
@@ -43,7 +44,8 @@ macOS의 손쉬운 사용 권한은 넓은 권한입니다. 이 권한을 받은
 
 ### 무엇이, 어디로 가나요
 
-- 고칠 글, 고치라는 지시문, 고른 모델 이름만 **이 맥에서 고른 곳(OpenAI 또는 OpenRouter)으로 바로** 갑니다. OpenRouter에는 앱 이름(`Ttobak`)과 이 저장소 주소가 머리글로 함께 갑니다(OpenRouter가 앱을 구분하는 용도).
+- 고칠 글, 고치라는 지시문, 고른 모델 이름만 **이 맥에서 고른 곳(OpenAI·Anthropic·Google·Grok·OpenRouter 중 하나)으로 바로** 갑니다. OpenRouter에는 앱 이름(`Ttobak`)과 이 저장소 주소가 머리글로 함께 갑니다(OpenRouter가 앱을 구분하는 용도).
 - 중간에 또박 서버는 없습니다. 또박을 만든 사람은 키도 글도 볼 수 없습니다.
 - 처음 안내의 **키 확인**은 "확인" 두 글자를 보냅니다.
+- 모델 목록을 열면 고른 회사에 이 키로 쓸 수 있는 모델을 물어봅니다(글은 보내지 않습니다).
 - API 키는 이 맥의 **키체인**(서비스 이름 `ttobak`)에만 저장됩니다. 저장소나 설정 파일에는 없습니다.

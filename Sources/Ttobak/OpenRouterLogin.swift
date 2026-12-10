@@ -17,8 +17,10 @@ final class OpenRouterLogin {
     }
 
     static var authBase: URL {
-        ProcessInfo.processInfo.environment["TTOBAK_OPENROUTER_AUTH"].flatMap(URL.init(string:))
-            ?? URL(string: "https://openrouter.ai/auth")!
+        #if DEBUG
+        if let u = ProcessInfo.processInfo.environment["TTOBAK_OPENROUTER_AUTH"].flatMap(URL.init(string:)) { return u }
+        #endif
+        return URL(string: "https://openrouter.ai/auth")!
     }
     static var keysURL: URL {
         (AppSettings.baseOverride(for: .openrouter) ?? URL(string: "https://openrouter.ai/api/v1")!)
@@ -84,7 +86,7 @@ final class OpenRouterLogin {
                 Self.respond(conn, status: "404 Not Found", body: "Not found")
                 return
             }
-            let items = Dictionary(uniqueKeysWithValues: (comps.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+            let items = Dictionary((comps.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first })
             guard let code = items["code"], !code.isEmpty else {
                 Self.respond(conn, status: "400 Bad Request", body: Self.page("로그인이 취소되었어요. 이 창을 닫아 주세요."))
                 return self.finish(.failure(LoginError(message: "로그인이 취소되었어요.")))

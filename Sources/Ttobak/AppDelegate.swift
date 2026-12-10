@@ -155,6 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 자동 테스트용. TTOBAK_DEBUG=1로 실행했을 때만, 단축키·Tab·Esc와 같은 동작을 알림으로 부를 수 있습니다.
     private func installDebugHooks() {
+        #if DEBUG
         guard ProcessInfo.processInfo.environment["TTOBAK_DEBUG"] == "1" else { return }
         let c = DistributedNotificationCenter.default()
         let actions: [String: () -> Void] = [
@@ -179,5 +180,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             c.addObserver(forName: Notification.Name(name), object: nil, queue: .main) { _ in action() }
         }
         coordinator.log("debug hooks on, trusted=\(AXIsProcessTrusted())")
+        #endif
     }
 }

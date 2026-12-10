@@ -12,7 +12,22 @@ public enum DiffOp: Equatable {
 }
 
 public enum Diff {
+    private static let tableLimit = 4_000_000
+
     public static func compute(_ a: String, _ b: String) -> [DiffOp] {
+        // 긴 글: 줄 수가 같으면(맞춤법 모드는 늘 같음) 줄끼리 비교해 이어 붙입니다.
+        if a.utf8.count > 3000 {
+            let la = a.split(separator: "\n", omittingEmptySubsequences: false)
+            let lb = b.split(separator: "\n", omittingEmptySubsequences: false)
+            if la.count > 1, la.count == lb.count {
+                var all: [DiffOp] = []
+                for (i, (x, y)) in zip(la, lb).enumerated() {
+                    for op in compute(String(x), String(y)) { append(op, to: &all) }
+                    if i < la.count - 1 { append(.equal("\n"), to: &all) }
+                }
+                return all
+            }
+        }
         let A = Array(a), B = Array(b)
         var ops: [DiffOp] = []
         func push(_ kind: Int, _ ch: Character) {
@@ -36,9 +51,24 @@ public enum Diff {
         for i in 0..<start { push(0, A[i]) }
         let a2 = Array(A[start..<endA]), b2 = Array(B[start..<endB])
         let n = a2.count, m = b2.count
-        if n * m > 4_000_000 {
+        if n * m > tableLimit && max(n, m) > 20_000 {
             a2.forEach { push(2, $0) }
             b2.forEach { push(1, $0) }
+        } else if n * m > tableLimit {
+            // 표를 만들기엔 크면 표준 라이브러리(Myers): 바뀐 곳이 적을수록 빠릅니다.
+            var removed = Set<Int>(), inserted = Set<Int>()
+            for change in b2.difference(from: a2) {
+                switch change {
+                case .remove(let o, _, _): removed.insert(o)
+                case .insert(let o, _, _): inserted.insert(o)
+                }
+            }
+            var i = 0, j = 0
+            while i < n || j < m {
+                if i < n, removed.contains(i) { push(2, a2[i]); i += 1 }
+                else if j < m, inserted.contains(j) { push(1, b2[j]); j += 1 }
+                else { push(0, a2[i]); i += 1; j += 1 }
+            }
         } else if n > 0 || m > 0 {
             let w = m + 1
             var L = [Int32](repeating: 0, count: (n + 1) * w)
@@ -62,6 +92,16 @@ public enum Diff {
         }
         for i in endA..<A.count { push(0, A[i]) }
         return ops
+    }
+
+    private static func append(_ op: DiffOp, to ops: inout [DiffOp]) {
+        guard !op.text.isEmpty else { return }
+        switch (ops.last, op) {
+        case (.equal(let a)?, .equal(let b)): ops[ops.count - 1] = .equal(a + b)
+        case (.insert(let a)?, .insert(let b)): ops[ops.count - 1] = .insert(a + b)
+        case (.delete(let a)?, .delete(let b)): ops[ops.count - 1] = .delete(a + b)
+        default: ops.append(op)
+        }
     }
 
     /// 연속된 변경 묶음의 수 ("N곳 고침").

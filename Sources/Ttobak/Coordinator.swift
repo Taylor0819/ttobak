@@ -15,6 +15,7 @@ final class Coordinator {
     private var task: Task<Void, Never>?
     private var monitors: [Any] = []
     private var autoHide: DispatchWorkItem?
+    private var lastStreamDraw = Date.distantPast
 
     var onNeedsPermission: (() -> Void)?
 
@@ -91,7 +92,9 @@ final class Coordinator {
         let source = s.source
         task = Task { [weak self] in
             do {
-                let raw = try await self?.client.complete(mode: m, text: source, config: config) ?? ""
+                let raw = try await self?.client.complete(mode: m, text: source, config: config, onPartial: { partial in
+                    DispatchQueue.main.async { self?.stream(partial, mode: m, session: s) }
+                }) ?? ""
                 let cleaned = try Prompts.clean(source: source, output: raw, mode: m)
                 await MainActor.run {
                     guard let self, self.session === s, self.loading == m else { return }
@@ -118,6 +121,13 @@ final class Coordinator {
                 }
             }
         }
+    }
+
+    /// 받는 중인 글을 보여 줍니다. Tab은 다 받은 뒤에만 켭니다 (중간에 넣으면 뒷부분이 사라지므로).
+    private func stream(_ text: String, mode m: Mode, session s: FieldSession) {
+        guard session === s, loading == m, Date().timeIntervalSince(lastStreamDraw) > 0.08 else { return }
+        lastStreamDraw = Date()
+        panel.showStreaming(m, text: text, hotKey: hotKeyText)
     }
 
     private func render() {

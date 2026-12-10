@@ -38,6 +38,8 @@ The pictures show the app's Korean interface.
 
 <p align="center"><img src="docs/images/panel-3-refine.png" width="504" alt="AI rewrite panel"></p>
 
+Long text appears as it is being written. When it doesn't fit, **크게 보기** (Expand) opens a large view in the middle of the screen.
+
 **3. Tab puts it in, Esc closes.** Whichever version is showing goes into the field. Tab and Esc are only taken over while the panel is open.
 
 If there is nothing to fix, it says so.
@@ -60,7 +62,7 @@ On first launch a setup window opens, in five steps:
 
 1. **How to use**: a moving example and the current hotkey. You can **change the hotkey** here.
 2. **Accessibility permission**: click **권한 설정 열기** (Open settings), then switch on **또박** in System Settings → Privacy & Security → **Accessibility**. If it is not listed, add 또박.app with `+`.
-3. **Connect a model**: enter an OpenAI key or sign in with OpenRouter, then **키 확인** (Check key).
+3. **Connect a model**: enter an API key (OpenAI, Anthropic, Google or Grok) or sign in with OpenRouter, then **키 확인** (Check key).
 4. **Security**: shows once more what goes where.
 5. **Try it**: press the hotkey in a field that has mistakes in it.
 
@@ -87,13 +89,18 @@ To start Ttobak when you log in, switch on **로그인 시 열기** (Open at log
 
 ### Connect a model
 
-#### OpenAI API key (default)
+#### With an API key
 
-1. Create a key at https://platform.openai.com/api-keys (**Create new secret key**).
-2. Add a payment method or credits at https://platform.openai.com/settings/organization/billing. The API is billed separately from a ChatGPT subscription.
-3. Paste it into setup step 3 (or **Settings**) and click **키 확인**. It sends one very short request.
+Pick a company, paste its key into setup step 3 (or **Settings**) and click **키 확인**. It sends one very short request.
 
-The default model is `gpt-6-luna`, the current model OpenAI's documentation recommends for cost-sensitive work and one of its cheapest ($0.10 input / $0.50 output per million tokens). Under **모델 → 바꾸기…** (Model → Change…) you can pick from the recommended list or enter a model id.
+| Company | Create a key | Default model |
+|---|---|---|
+| OpenAI (default) | https://platform.openai.com/api-keys | `gpt-6-luna` |
+| Anthropic | https://platform.claude.com/settings/keys | `claude-haiku-5-5` |
+| Google | https://aistudio.google.com/apikey | `gemini-3.1-flash-lite` |
+| Grok (xAI) | https://console.x.ai | `grok-4.3` |
+
+API use is billed by each company, separately from chat subscriptions. **모델 → 바꾸기…** (Model → Change…) lists every text model your key can use; you can also type a model id.
 
 #### OpenRouter
 
@@ -127,7 +134,7 @@ In setup step 1 or **Settings → 교정 단축키**, click **단축키 바꾸�
 #### What goes where, and when
 
 - **Only when you press the hotkey** does Ttobak read that field's text (or the selected part). Your normal typing is never read or sent.
-- The text goes **straight from your Mac to the provider you chose** (OpenAI or OpenRouter), with only the correction instruction and the model name. There is no Ttobak server in between, and the maker cannot see your key or your text.
+- The text goes **straight from your Mac to the provider you chose** (OpenAI, Anthropic, Google, Grok or OpenRouter), with only the correction instruction and the model name. There is no Ttobak server in between, and the maker cannot see your key or your text.
 - API keys are stored only in the macOS **Keychain** (service `ttobak`).
 
 #### Accessibility permission
@@ -141,6 +148,9 @@ Details (the paste fallback and clipboard restore, the `AXManualAccessibility` f
 Based on each provider's published policy (checked December 2026). Policies change, so check the originals for anything important.
 
 - **OpenAI**: text sent through the API is not used for training by default and is kept for up to 30 days for abuse monitoring. ([Your data](https://developers.openai.com/api/docs/guides/your-data))
+- **Anthropic**: API data is not used for training without your express permission. ([API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention))
+- **Google**: on the **free tier**, your text is used to improve Google's products and may be read by people. On the paid tier it is not. ([Terms](https://aistudio.google.com/docs/terms))
+- **Grok (xAI)**: we could not verify its policy. Check xAI's terms before using it.
 - **OpenRouter**: logging and training depend on the provider behind each model. **Free (`:free`) models may log your text or use it for training.** You can block providers that train at [openrouter.ai/settings/privacy](https://openrouter.ai/settings/privacy) (paid and free have separate settings). ([Privacy and logging](https://openrouter.ai/docs/features/privacy-and-logging))
 
 #### Don't use it for
@@ -207,6 +217,8 @@ ChatGPT 창에 글을 붙여 넣고 "맞춤법 봐줘"라고 할 필요가 없�
 
 **2. ⌃⌥K 한 번 더**: 같은 자리에 **AI 정제**본이 뜹니다. 뜻, 언어, 말투(반말/존댓말), 길이는 그대로 두고 더 매끄럽게 다듬은 글입니다. 또 누르면 교정본으로 돌아갑니다. 두 결과를 모두 기억하므로 다시 요청하지 않습니다.
 
+글이 길면 만들어지는 대로 바로바로 보여 주고, 패널에 다 안 들어가면 **크게 보기**로 화면 가운데에 크게 펼칠 수 있습니다.
+
 **3. Tab으로 넣기, Esc로 닫기**: 지금 보이는 쪽이 입력창에 들어갑니다. Tab과 Esc는 패널이 떠 있을 때만 가로챕니다.
 
 고칠 곳이 없으면 그렇게 알려 줍니다.
@@ -227,7 +239,7 @@ cd ttobak
 
 1. **사용 방법**: 움직이는 예시와 지금 단축키. 여기서 **단축키 바꾸기**도 됩니다.
 2. **손쉬운 사용 권한**: **권한 설정 열기**를 누르고 시스템 설정 → 개인정보 보호 및 보안 → **손쉬운 사용**에서 **또박**을 켭니다. 목록에 없으면 `+`로 또박.app을 추가합니다.
-3. **모델 연결**: OpenAI 키를 넣거나 OpenRouter로 로그인한 뒤 **키 확인**.
+3. **모델 연결**: API 키(OpenAI·Anthropic·Google·Grok)를 넣거나 OpenRouter로 로그인한 뒤 **키 확인**.
 4. **보안**: 무엇이 어디로 가는지 한 번 더 보여 줍니다.
 5. **써 보기**: 틀린 글이 들어 있는 칸에서 직접 눌러 봅니다.
 
@@ -239,13 +251,18 @@ cd ttobak
 
 ### 모델 연결
 
-#### OpenAI API 키 (기본)
+#### API 키로 연결
 
-1. https://platform.openai.com/api-keys 에서 **Create new secret key**로 키를 만듭니다.
-2. https://platform.openai.com/settings/organization/billing 에서 결제 수단이나 크레딧을 등록합니다. API는 ChatGPT 구독과 따로 청구됩니다.
-3. 처음 안내 3단계(또는 **설정**)에 붙여 넣고 **키 확인**을 누릅니다. 아주 짧은 요청 하나를 보내 봅니다.
+회사를 고르고, 처음 안내 3단계(또는 **설정**)에 키를 붙여 넣은 뒤 **키 확인**을 누릅니다. 아주 짧은 요청 하나를 보내 봅니다.
 
-기본 모델은 `gpt-6-luna`입니다. OpenAI 문서가 비용에 민감한 작업에 권하는 현재 모델로, 가장 싼 축(입력 100만 토큰당 $0.10, 출력 $0.50)입니다. **모델 → 바꾸기…**에서 추천 목록 중에 고르거나 모델 id를 직접 넣을 수 있습니다.
+| 회사 | 키 만드는 곳 | 기본 모델 |
+|---|---|---|
+| OpenAI (기본) | https://platform.openai.com/api-keys | `gpt-6-luna` |
+| Anthropic | https://platform.claude.com/settings/keys | `claude-haiku-5-5` |
+| Google | https://aistudio.google.com/apikey | `gemini-3.1-flash-lite` |
+| Grok (xAI) | https://console.x.ai | `grok-4.3` |
+
+API 요금은 각 회사가 청구하며, 채팅 구독과는 따로입니다. **모델 → 바꾸기…**에는 그 키로 쓸 수 있는 글 모델이 모두 나오고, 모델 id를 직접 넣을 수도 있습니다.
 
 #### OpenRouter
 
@@ -268,7 +285,7 @@ cd ttobak
 #### 무엇이, 언제, 어디로 가나요
 
 - **단축키를 누를 때만** 그 입력창의 글(선택한 부분이 있으면 그 부분만)을 읽습니다. 평소 타이핑은 읽지도 보내지도 않습니다.
-- 읽은 글은 고치라는 지시문, 모델 이름과 함께 **이 맥에서 고른 곳(OpenAI 또는 OpenRouter)으로 바로** 갑니다. 중간에 또박 서버는 없고, 만든 사람은 키도 글도 볼 수 없습니다.
+- 읽은 글은 고치라는 지시문, 모델 이름과 함께 **이 맥에서 고른 곳(OpenAI·Anthropic·Google·Grok·OpenRouter 중 하나)으로 바로** 갑니다. 중간에 또박 서버는 없고, 만든 사람은 키도 글도 볼 수 없습니다.
 - API 키는 이 맥의 **키체인**(서비스 이름 `ttobak`)에만 저장됩니다.
 
 #### 손쉬운 사용 권한
@@ -282,6 +299,9 @@ cd ttobak
 각 제공사의 공개 정책 기준입니다(2026년 12월 확인). 바뀔 수 있으니 중요한 글이라면 원문을 직접 확인하세요.
 
 - **OpenAI**: API로 보낸 글은 기본적으로 모델 학습에 쓰이지 않습니다. 남용 감시를 위해 최대 30일 보관됩니다. ([Your data](https://developers.openai.com/api/docs/guides/your-data))
+- **Anthropic**: 허락 없이는 API로 보낸 글을 모델 학습에 쓰지 않습니다. ([API and data retention](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention))
+- **Google**: **무료 구간**으로 보낸 글은 제품 개선에 쓰이고 사람이 읽을 수 있습니다. 유료는 개선에 쓰지 않습니다. ([약관](https://aistudio.google.com/docs/terms))
+- **Grok (xAI)**: 정책을 확인하지 못했습니다. 쓰기 전에 xAI 약관을 직접 확인하세요.
 - **OpenRouter**: 모델 뒤에 있는 실제 제공사마다 기록·학습 정책이 다릅니다. **무료(`:free`) 모델은 보낸 글을 기록하거나 학습에 쓸 수 있습니다.** [openrouter.ai/settings/privacy](https://openrouter.ai/settings/privacy)에서 학습하는 제공사로 보내지 않도록 막을 수 있습니다(유료·무료 설정이 따로 있습니다). ([Privacy and logging](https://openrouter.ai/docs/features/privacy-and-logging))
 
 #### 이런 글에는 쓰지 마세요

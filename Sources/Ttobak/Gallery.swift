@@ -31,12 +31,20 @@ enum Gallery {
             show()
             save(view: panel.window.contentView!, to: out.appendingPathComponent("\(name).png"), shadowed: true)
         }
+        let long = Array(repeating: "안녕 하세요. 오늘 날씨가 좋내요. 내일 회의는 3시 에 할께요. 준비물은 따로 없습니다.", count: 18).joined(separator: "\n")
+        let longFixed = long.replacingOccurrences(of: "안녕 하세요", with: "안녕하세요").replacingOccurrences(of: "좋내요", with: "좋네요")
+        panel.showStreaming(.correct, text: String(longFixed.prefix(420)), hotKey: "⌃⌥K")
+        save(view: panel.window.contentView!, to: out.appendingPathComponent("long-1-streaming.png"), shadowed: true)
+        panel.showResult(.correct, source: long, result: longFixed, hotKey: "⌃⌥K", otherReady: false)
+        save(view: panel.window.contentView!, to: out.appendingPathComponent("long-2-result.png"), shadowed: true)
+        (panel.window.contentView as? PanelCard)?.onToggleExpand()
+        save(view: panel.window.contentView!, to: out.appendingPathComponent("long-3-expanded.png"), shadowed: true)
         panel.hide()
 
         // OpenRouter 목록을 받아 둔 뒤 그립니다 (공개 목록, 키 없음).
-        OpenRouterCatalog.shared.loadIfNeeded()
+        ModelStore.shared.loadIfNeeded(.openrouter, apiKey: "")
         let deadline = Date().addingTimeInterval(10)
-        while OpenRouterCatalog.shared.loading && Date() < deadline {
+        while ModelStore.shared.loading.contains(.openrouter) && Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.1))
         }
 
@@ -55,7 +63,7 @@ enum Gallery {
             AnyView(SettingsView(model: x, trustedOverride: ready))
         }
         let recording = m(.openrouter, key: "sk-or-v1-previewpreviewpreview", step: 0, check: .ok)
-        recording.openrouterModel = "google/gemma-4-31b-it:free"
+        recording.models[.openrouter] = "google/gemma-4-31b-it:free"
         recording.recording = true
         recording.recordingParts = ["⌃", "⇧"]
         let refineFrame = DemoScript.frames().first { $0.panelKey == "r" && !$0.tabDown }!
@@ -73,9 +81,11 @@ enum Gallery {
             ("onboarding-5-done", ob(m(.openai, key: key, step: 4, check: .ok), trusted: true, tried: ["correct", "refine", "apply"]), win, "\(Brand.name) 시작하기"),
             ("onboarding-5-notyet", ob(m(.openai, key: key, step: 4), trusted: false), win, "\(Brand.name) 시작하기"),
             ("settings-openai", st(m(.openai, key: key, step: 0, check: .ok)), Theme.settingsSize, "\(Brand.name) 설정"),
+            ("onboarding-3-anthropic", ob(m(.anthropic, key: "", step: 2), trusted: true), win, "\(Brand.name) 시작하기"),
+            ("settings-google", st(m(.google, key: key, step: 0)), Theme.settingsSize, "\(Brand.name) 설정"),
             ("settings-openrouter-recording", st(recording), Theme.settingsSize, "\(Brand.name) 설정"),
             ("settings-notready", st(m(.openrouter, key: "", step: 0), ready: false), Theme.settingsSize, "\(Brand.name) 설정"),
-            ("picker-openai", AnyView(ModelPickerList(provider: .openai, selection: .constant("")) {}.background(Surface.page)), CGSize(width: 420, height: 340), ""),
+            ("picker-openai", AnyView(ModelPickerList(provider: .openai, selection: .constant("")) {}.background(Surface.page)), CGSize(width: 420, height: 470), ""),
             ("picker-openrouter", AnyView(ModelPickerList(provider: .openrouter, selection: .constant(""), close: {}, initialQuery: "gem").background(Surface.page)), CGSize(width: 420, height: 470), ""),
         ]
         for (name, view, size, title) in shots {

@@ -7,11 +7,13 @@ import TtobakCore
 
 final class SettingsModel: ObservableObject {
     static let saved = Notification.Name("SettingsModel.saved")
-    @Published var provider: Provider
-    @Published var openaiKey: String
-    @Published var openaiModel: String
-    @Published var openrouterKey: String
-    @Published var openrouterModel: String
+    @Published var provider: Provider {
+        didSet { if provider != .openrouter { lastDirect = provider } }
+    }
+    /// OpenRouter를 보다가 ‘API 키’로 돌아올 때 고를 회사.
+    private(set) var lastDirect: Provider = .openai
+    @Published var keys: [Provider: String]
+    @Published var models: [Provider: String]
     @Published var hotKey: HotKeySpec
     @Published var recording = false
     @Published var status = ""
@@ -35,30 +37,28 @@ final class SettingsModel: ObservableObject {
     init() {
         let s = AppSettings.shared
         provider = s.provider
-        openaiKey = s.key(for: .openai)
-        openaiModel = s.model(for: .openai)
-        openrouterKey = s.key(for: .openrouter)
-        openrouterModel = s.model(for: .openrouter)
+        keys = Dictionary(uniqueKeysWithValues: Provider.allCases.map { ($0, s.key(for: $0)) })
+        models = Dictionary(uniqueKeysWithValues: Provider.allCases.map { ($0, s.model(for: $0)) })
         hotKey = s.hotKey
+        if provider != .openrouter { lastDirect = provider }
     }
 
     /// 화면 미리보기 전용: 키체인과 설정을 읽지 않습니다.
     init(preview provider: Provider, key: String) {
         self.provider = provider
-        openaiKey = provider == .openai ? key : ""
-        openrouterKey = provider == .openrouter ? key : ""
-        openaiModel = ""
-        openrouterModel = ""
+        keys = [provider: key]
+        models = [:]
         hotKey = .default
+        if provider != .openrouter { lastDirect = provider }
     }
 
     func save() {
         let s = AppSettings.shared
         s.provider = provider
-        s.setKey(openaiKey, for: .openai)
-        s.setModel(openaiModel, for: .openai)
-        s.setKey(openrouterKey, for: .openrouter)
-        s.setModel(openrouterModel, for: .openrouter)
+        for p in Provider.allCases {
+            s.setKey(keys[p] ?? "", for: p)
+            s.setModel(models[p] ?? "", for: p)
+        }
         status = "저장했어요."
         NotificationCenter.default.post(name: Self.saved, object: nil)
     }
@@ -79,7 +79,14 @@ final class SettingsModel: ObservableObject {
         }
     }
 
-    var hasKey: Bool { !(provider == .openai ? openaiKey : openrouterKey).trimmingCharacters(in: .whitespaces).isEmpty }
+    var hasKey: Bool { !(keys[provider] ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
+
+    func keyBinding(_ p: Provider) -> Binding<String> {
+        Binding(get: { self.keys[p] ?? "" }, set: { self.keys[p] = $0 })
+    }
+    func modelBinding(_ p: Provider) -> Binding<String> {
+        Binding(get: { self.models[p] ?? "" }, set: { self.models[p] = $0 })
+    }
 
     func startRecording() {
         recording = true
@@ -146,7 +153,7 @@ final class SettingsModel: ObservableObject {
             guard let self else { return }
             switch result {
             case .success(let key):
-                self.openrouterKey = key
+                self.keys[.openrouter] = key
                 self.provider = .openrouter
                 self.save()
                 self.status = "OpenRouter에 연결했어요."
@@ -270,8 +277,8 @@ struct SettingsView: View {
                 Text("모델 연결").textRole(.cardTitle)
             }
             HStack(spacing: 6) {
-                tile(.openai, "AI", "OpenAI API 키", "내 키로 OpenAI에 바로")
-                tile(.openrouter, "OR", "OpenRouter", "로그인 또는 키 · 무료 모델")
+                tile(openRouter: false, "AI", "API 키", "OpenAI·Anthropic·Google·Grok")
+                tile(openRouter: true, "OR", "OpenRouter", "로그인 또는 키 · 무료 모델")
             }
             .padding(4)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.accentC.opacity(0.07)))
@@ -289,10 +296,10 @@ struct SettingsView: View {
         .glass(.onLight, radius: 20)
     }
 
-    private func tile(_ p: Provider, _ logo: String, _ t1: String, _ t2: String) -> some View {
-        let on = model.provider == p
+    private func tile(openRouter: Bool, _ logo: String, _ t1: String, _ t2: String) -> some View {
+        let on = (model.provider == .openrouter) == openRouter
         return Button {
-            model.provider = p
+            model.provider = openRouter ? .openrouter : model.lastDirect
             model.check = .unchecked
         } label: {
             HStack(spacing: 10) {
@@ -321,22 +328,25 @@ struct SettingsView: View {
 
     @ViewBuilder private var keySection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if model.provider == .openai {
+            if model.provider != .openrouter {
+                CompanyPicker(model: model).padding(.bottom, 10)
                 HStack {
-                    Text("API 키").font(.system(size: 12)).foregroundStyle(Theme.ink2C)
+                    Text("\(model.provider.displayName) API 키").font(.system(size: 12)).foregroundStyle(Theme.ink2C)
                     Spacer()
-                    makeKeyLink("https://platform.openai.com/api-keys")
+                    makeKeyLink(model.provider.keyPage)
                 }
                 .padding(.bottom, 6)
-                keyRow(text: $model.openaiKey, prompt: "sk-...")
+                keyRow(text: model.keyBinding(model.provider), prompt: model.provider.keyPrompt)
+                    .id(model.provider)
             } else {
+                let signedOut = (model.keys[.openrouter] ?? "").isEmpty
                 HStack(spacing: 12) {
-                    Button(model.openrouterKey.isEmpty ? "OpenRouter로 로그인" : "다시 로그인") { model.signInOpenRouter() }
-                        .buttonStyle(model.openrouterKey.isEmpty ? AnyButtonStyle(CapsulePrimaryStyle()) : AnyButtonStyle(CapsuleSecondaryStyle()))
+                    Button(signedOut ? "OpenRouter로 로그인" : "다시 로그인") { model.signInOpenRouter() }
+                        .buttonStyle(signedOut ? AnyButtonStyle(CapsulePrimaryStyle()) : AnyButtonStyle(CapsuleSecondaryStyle()))
                     Text("브라우저에서 로그인하면 키가 자동으로 들어와요.").font(.system(size: 12.5)).foregroundStyle(Theme.ink2C)
                     Spacer(minLength: 0)
-                    if !model.openrouterKey.isEmpty {
-                        Button("연결 해제") { model.openrouterKey = ""; model.check = .unchecked; model.save() }
+                    if !signedOut {
+                        Button("연결 해제") { model.keys[.openrouter] = ""; model.check = .unchecked; model.save() }
                             .buttonStyle(TextButtonStyle())
                     }
                 }
@@ -344,10 +354,10 @@ struct SettingsView: View {
                     Rectangle().fill(Surface.hairline).frame(height: 1)
                     Text("또는 키 붙여넣기").font(.system(size: 12)).foregroundStyle(Theme.ink3C).fixedSize()
                     Rectangle().fill(Surface.hairline).frame(height: 1)
-                    makeKeyLink("https://openrouter.ai/settings/keys")
+                    makeKeyLink(Provider.openrouter.keyPage)
                 }
                 .padding(.vertical, 9)
-                keyRow(text: $model.openrouterKey, prompt: "sk-or-...")
+                keyRow(text: model.keyBinding(.openrouter), prompt: Provider.openrouter.keyPrompt)
             }
             CheckStatus(check: model.check).padding(.top, 8)
             HStack(spacing: 6) {
@@ -379,15 +389,10 @@ struct SettingsView: View {
     }
 
     private var modelSection: some View {
-        Group {
-            if model.provider == .openai {
-                ModelPickerField(provider: .openai, modelID: $model.openaiModel)
-            } else {
-                ModelPickerField(provider: .openrouter, modelID: $model.openrouterModel)
-            }
-        }
-        .onChange(of: model.openaiModel) { _, _ in model.check = .unchecked }
-        .onChange(of: model.openrouterModel) { _, _ in model.check = .unchecked }
+        ModelPickerField(provider: model.provider, modelID: model.modelBinding(model.provider),
+                         apiKey: model.keys[model.provider] ?? "")
+            .id(model.provider)
+            .onChange(of: model.models) { _, _ in model.check = .unchecked }
     }
 
     // MARK: 아래
@@ -407,6 +412,29 @@ struct SettingsView: View {
                 HStack(spacing: 10) { Text("저장"); Image(systemName: "arrow.right").font(.system(size: 15, weight: .semibold)) }
             }
             .buttonStyle(PillButtonStyle(height: 42)).keyboardShortcut(.defaultAction)
+        }
+    }
+}
+
+/// ‘API 키’ 안에서 어느 회사 키인지.
+struct CompanyPicker: View {
+    @ObservedObject var model: SettingsModel
+    var onDeep = false
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(Provider.direct, id: \.self) { p in
+                let on = model.provider == p
+                Button { model.provider = p; model.check = .unchecked } label: {
+                    Text(p.displayName).font(.system(size: 12.5, weight: on ? .semibold : .medium))
+                        .foregroundStyle(on ? (onDeep ? Theme.accentC : .white) : (onDeep ? .white : Theme.ink2C))
+                        .frame(maxWidth: .infinity).frame(height: 28)
+                        .background(Capsule().fill(on ? (onDeep ? Color.white : Theme.accentC)
+                                                      : (onDeep ? Color.white.opacity(0.14) : Theme.accentC.opacity(0.07))))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
         }
     }
 }

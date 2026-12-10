@@ -11,6 +11,18 @@ final class DiffTests: XCTestCase {
         XCTAssertEqual(Diff.compute("같아요", "같아요"), [.equal("같아요")])
         XCTAssertEqual(Diff.changeCount(Diff.compute("같아요", "같아요")), 0)
     }
+    func testLongTextStillMarksOnlyChanges() {
+        let line = String(repeating: "가나다라마바사 ", count: 40)
+        for sep in ["\n", " "] {
+            let a = (["할수 있다"] + Array(repeating: line, count: 20) + ["좋내요"]).joined(separator: sep)
+            let b = (["할 수 있다"] + Array(repeating: line, count: 20) + ["좋네요"]).joined(separator: sep)
+            let ops = Diff.compute(a, b)
+            XCTAssertEqual(Diff.changeCount(ops), 2)
+            XCTAssertEqual(ops.filter { if case .insert = $0 { return false }; return true }.map(\.text).joined(), a)
+            XCTAssertEqual(ops.filter { if case .delete = $0 { return false }; return true }.map(\.text).joined(), b)
+        }
+    }
+
     func testEmojiStaysWhole() {
         let ops = Diff.compute("좋아요👍", "좋아요 👍")
         XCTAssertEqual(ops, [.equal("좋아요"), .insert(" "), .equal("👍")])
@@ -56,6 +68,8 @@ final class HotKeyTests: XCTestCase {
 final class MockURLProtocol: URLProtocol {
     nonisolated(unsafe) static var handler: ((URLRequest) -> (Int, [String: Any]))?
     nonisolated(unsafe) static var seen: [(URLRequest, [String: Any])] = []
+    /// 있으면 JSON 대신 이 글을 그대로 돌려줍니다 (스트리밍 응답 흉내).
+    nonisolated(unsafe) static var raw: String?
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -73,10 +87,15 @@ final class MockURLProtocol: URLProtocol {
         let (status, json) = Self.handler!(request)
         let resp = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: resp, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: try! JSONSerialization.data(withJSONObject: json))
+        client?.urlProtocol(self, didLoad: Self.raw.map { Data($0.utf8) } ?? (try! JSONSerialization.data(withJSONObject: json)))
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}
+}
+
+final class Partials: @unchecked Sendable {
+    private(set) var all: [String] = []
+    func add(_ s: String) { all.append(s) }
 }
 
 final class LLMClientTests: XCTestCase {
@@ -87,6 +106,7 @@ final class LLMClientTests: XCTestCase {
         cfg.protocolClasses = [MockURLProtocol.self]
         client = LLMClient(session: URLSession(configuration: cfg))
         MockURLProtocol.seen = []
+        MockURLProtocol.raw = nil
     }
 
     static func reply(_ text: String) -> [String: Any] { ["choices": [["message": ["content": text]]]] }
@@ -126,6 +146,84 @@ final class LLMClientTests: XCTestCase {
         let out = try await client.complete(mode: .correct, text: "x", config: ProviderConfig(provider: .openai, apiKey: "k", model: "gpt-4o-mini"))
         XCTAssertEqual(out, "done")
         XCTAssertEqual(MockURLProtocol.seen.map { $0.1["reasoning_effort"] as? String }, ["none", "minimal", nil])
+    }
+
+    func testAnthropicRequestShape() async throws {
+        MockURLProtocol.handler = { _ in (200, ["content": [["type": "text", "text": "할 수 있다"]], "stop_reason": "end_turn"]) }
+        let out = try await client.complete(mode: .correct, text: "할수 있다",
+                                            config: ProviderConfig(provider: .anthropic, apiKey: "sk-ant", model: ""))
+        XCTAssertEqual(out, "할 수 있다")
+        let (req, body) = MockURLProtocol.seen[0]
+        XCTAssertEqual(req.url?.absoluteString, "https://api.anthropic.com/v1/messages")
+        XCTAssertEqual(req.value(forHTTPHeaderField: "x-api-key"), "sk-ant")
+        XCTAssertNil(req.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(body["system"] as? String, Prompts.correct)
+        XCTAssertEqual((body["thinking"] as? [String: Any])?["type"] as? String, "disabled")
+        XCTAssertEqual(body["max_tokens"] as? Int, 64000)
+    }
+
+    func testGoogleAndGrokEndpoints() async throws {
+        MockURLProtocol.handler = { _ in (200, Self.reply("ok")) }
+        _ = try await client.complete(mode: .correct, text: "x", config: ProviderConfig(provider: .google, apiKey: "g", model: ""))
+        _ = try await client.complete(mode: .correct, text: "x", config: ProviderConfig(provider: .xai, apiKey: "x", model: ""))
+        XCTAssertEqual(MockURLProtocol.seen.map { $0.0.url!.absoluteString },
+                       ["https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "https://api.x.ai/v1/chat/completions"])
+        XCTAssertEqual(MockURLProtocol.seen.map { $0.1["reasoning_effort"] as? String }, ["minimal", "none"])
+    }
+
+    func testTruncatedReplyIsRejected() async {
+        MockURLProtocol.handler = { _ in (200, ["choices": [["message": ["content": "앞부분만"], "finish_reason": "length"]]]) }
+        do {
+            _ = try await client.complete(mode: .correct, text: "x", config: ProviderConfig(provider: .openai, apiKey: "k", model: ""))
+            XCTFail("expected error")
+        } catch {
+            XCTAssertEqual(error as? LLMError, .truncated)
+        }
+    }
+
+    func testStreamingEndToEnd() async throws {
+        MockURLProtocol.handler = { _ in (200, [:]) }
+        MockURLProtocol.raw = """
+        data: {"choices":[{"delta":{"content":"할 수 "}}]}
+
+        data: {"choices":[{"delta":{"content":"있다"},"finish_reason":"stop"}]}
+
+        data: [DONE]
+
+        """
+        let partials = Partials()
+        let out = try await client.complete(mode: .correct, text: "할수 있다",
+                                            config: ProviderConfig(provider: .openai, apiKey: "k", model: ""),
+                                            onPartial: { partials.add($0) })
+        XCTAssertEqual(out, "할 수 있다")
+        XCTAssertEqual(partials.all, ["할 수 ", "할 수 있다"])
+        XCTAssertEqual(MockURLProtocol.seen[0].1["stream"] as? Bool, true)
+
+        // 끝 표시 없이 끊기면 결과를 쓰지 않습니다.
+        MockURLProtocol.raw = #"data: {"choices":[{"delta":{"content":"할"}}]}"# + "\n"
+        do {
+            _ = try await client.complete(mode: .correct, text: "x", config: ProviderConfig(provider: .openai, apiKey: "k", model: ""), onPartial: { _ in })
+            XCTFail("expected error")
+        } catch {
+            XCTAssertEqual(error as? LLMError, .interrupted)
+        }
+    }
+
+    func testStreamingLines() throws {
+        var a = StreamAccumulator(provider: .openai)
+        XCTAssertTrue(try a.consume(line: #"data: {"choices":[{"delta":{"content":"안녕"}}]}"#))
+        XCTAssertTrue(try a.consume(line: #"data: {"choices":[{"delta":{"content":"하세요"},"finish_reason":null}]}"#))
+        XCTAssertFalse(a.finished)
+        XCTAssertFalse(try a.consume(line: #"data: {"choices":[{"delta":{},"finish_reason":"stop"}]}"#))
+        XCTAssertEqual(a.text, "안녕하세요")
+        XCTAssertTrue(a.finished)
+
+        var c = StreamAccumulator(provider: .anthropic)
+        XCTAssertFalse(try c.consume(line: "event: content_block_delta"))
+        XCTAssertTrue(try c.consume(line: #"data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"네"}}"#))
+        XCTAssertThrowsError(try c.consume(line: #"data: {"type":"message_delta","delta":{"stop_reason":"max_tokens"}}"#)) {
+            XCTAssertEqual($0 as? LLMError, .truncated)
+        }
     }
 
     func testUnauthorizedMessage() async {
@@ -181,6 +279,14 @@ final class ModelCatalogTests: XCTestCase {
         XCTAssertEqual(ModelCatalog.filter(all, query: "", freeOnly: true).map(\.id), ["acme/zero", "google/gemma-4-31b-it:free"])
         XCTAssertEqual(ModelCatalog.filter(all, query: "GEMMA free", freeOnly: false).map(\.id), ["google/gemma-4-31b-it:free"])
         XCTAssertEqual(ModelCatalog.filter(all, query: "luna", freeOnly: true), [])
+    }
+
+    func testDirectProviderListAndDefaults() throws {
+        let data = #"{"data":[{"id":"models/gemini-3.1-flash-lite"},{"id":"models/gemini-embedding-001"},{"id":"models/gemini-9-new"}]}"#.data(using: .utf8)!
+        let list = try ModelCatalog.parseList(data, provider: .google)
+        XCTAssertEqual(list.map(\.id), ["gemini-3.1-flash-lite", "gemini-9-new"])
+        XCTAssertEqual(list[0].name, "Gemini 3.1 Flash-Lite")
+        for p in Provider.direct { XCTAssertEqual(ModelCatalog.recommended(for: p).first?.id, p.defaultModel) }
     }
 
     func testOpenAICuratedDefaultFirst() {

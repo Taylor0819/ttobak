@@ -126,10 +126,14 @@ final class AppSettings {
         set { d.set(newValue, forKey: "onboarded") }
     }
 
-    /// 테스트용: 환경 변수로 API 주소를 바꿀 수 있습니다(가짜 서버). 평소에는 쓰지 않습니다.
+    /// 가짜 서버로 시험할 때만. 디버그 빌드에만 들어갑니다. 배포용 앱에서는 키가 정해진 회사 주소로만 갑니다.
     static func baseOverride(for p: Provider) -> URL? {
-        let name = p == .openai ? "TTOBAK_OPENAI_BASE" : "TTOBAK_OPENROUTER_BASE"
+        #if DEBUG
+        let name = "TTOBAK_\(p.rawValue.uppercased())_BASE"
         return ProcessInfo.processInfo.environment[name].flatMap(URL.init(string:))
+        #else
+        return nil
+        #endif
     }
 
     func config() -> ProviderConfig {
