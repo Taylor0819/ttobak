@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import TtobakCore
 
@@ -10,6 +11,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let permissionItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let triggerItem = NSMenuItem(title: "", action: #selector(trigger), keyEquivalent: "")
     private let connectionItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let updateItem = NSMenuItem(title: "", action: #selector(openDownloadPage), keyEquivalent: "")
+    private let updateNoteItem = NSMenuItem(title: Updates.permissionNote, action: nil, keyEquivalent: "")
+    private let updateSeparator = NSMenuItem.separator()
+    private var updateWatch: AnyCancellable?
 
     func applicationDidFinishLaunching(_ note: Notification) {
         MainMenu.install()      // 입력칸의 ⌘V·⌘C·⌘X·⌘A·⌘Z
@@ -26,6 +31,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         triggerItem.target = self
+        updateItem.target = self
+        updateNoteItem.isEnabled = false
+        menu.addItem(updateItem)              // 새 버전이 있을 때만 보이는 세 줄
+        menu.addItem(updateNoteItem)
+        menu.addItem(updateSeparator)
         connectionItem.isEnabled = false
         menu.addItem(connectionItem)          // 지금 어디에 연결돼 있는지 (시안 ②의 머리줄)
         menu.addItem(.separator())
@@ -43,10 +53,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         registerTrigger(AppSettings.shared.hotKey)
         if !AppSettings.shared.onboarded || !AXIsProcessTrusted() { openOnboarding() }
         installDebugHooks()
+        startUpdateChecks()
     }
 
+    /// 켤 때(하루가 지났으면)와 그 뒤 한 시간마다 확인할 때가 됐는지 봅니다.
+    private func startUpdateChecks() {
+        updateWatch = Updates.shared.$available.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.refreshStatusIcon() }
+        // 자동 테스트 실행에서는 밖으로 요청을 보내지 않습니다.
+        guard ProcessInfo.processInfo.environment["TTOBAK_DEBUG"] != "1" else { return }
+        Updates.shared.checkIfDue()
+        Timer.scheduledTimer(withTimeInterval: 60 * 60, repeats: true) { _ in Updates.shared.checkIfDue() }
+    }
+
+    @objc private func openDownloadPage() { Updates.shared.openDownloadPage() }
+
     private var hasKeyCache: Bool?
-    private var shownReady: Bool?
+    private var shownIcon: (ready: Bool, update: Bool)?
 
     private var hasKey: Bool {
         if let c = hasKeyCache { return c }
@@ -57,20 +79,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// 메뉴바 아이콘: 준비됨 = 캐럿 그대로, 준비 안 됨(권한이나 키 없음) = 캐럿 35%. 크기·자리는 같음.
+    /// 새 버전이 있으면 오른쪽 위에 작은 점.
     private func refreshStatusIcon() {
         let ready = AXIsProcessTrusted() && hasKey
-        guard ready != shownReady, let b = statusItem.button else { return }
-        shownReady = ready
+        let update = Updates.shared.available != nil
+        guard shownIcon.map({ $0 != (ready, update) }) ?? true, let b = statusItem.button else { return }
+        shownIcon = (ready, update)
         let name = ready ? "MenuBarIconTemplate" : "MenuBarIconTemplate-notready"
         let img = Bundle.main.image(forResource: name)
             ?? NSImage(systemSymbolName: "character.cursor.ibeam.ko", accessibilityDescription: nil)
         img?.isTemplate = true
         img?.size = NSSize(width: 18, height: 18)
-        img?.accessibilityDescription = ready ? Brand.name : "\(Brand.name) — 준비 안 됨"
-        b.image = img
+        let label = (ready ? Brand.name : "\(Brand.name) — 준비 안 됨") + (update ? " — 새 버전 있음" : "")
+        let shown = update ? img.map(Self.dotted) : img
+        shown?.accessibilityDescription = label
+        b.image = shown
+    }
+
+    /// 아이콘 옆 위쪽에 점을 하나 붙입니다 (아이콘의 캐럿을 가리지 않게 폭을 넓힘). 템플릿이라 메뉴바 색을 따릅니다.
+    static func dotted(_ base: NSImage) -> NSImage {
+        let img = NSImage(size: NSSize(width: base.size.width + 5, height: base.size.height), flipped: false) { rect in
+            base.draw(in: NSRect(origin: .zero, size: base.size))
+            NSColor.black.setFill()
+            NSBezierPath(ovalIn: NSRect(x: rect.maxX - 5, y: rect.maxY - 6, width: 5, height: 5)).fill()
+            return true
+        }
+        img.isTemplate = true
+        return img
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        let newer = Updates.shared.available
+        for item in [updateItem, updateNoteItem, updateSeparator] { item.isHidden = newer == nil }
+        updateItem.title = newer.map(UpdateCheck.headline) ?? ""
         triggerItem.title = "지금 입력창 교정  \(AppSettings.shared.hotKey.display)"
         let s = AppSettings.shared
         let ready = AXIsProcessTrusted() && hasKey

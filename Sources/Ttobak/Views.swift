@@ -166,11 +166,12 @@ final class SettingsModel: ObservableObject {
     }
 }
 
-/// 설정 창 (유리 · 600×770): 위쪽 쪽빛 띠, 그 위에 걸친 유리 카드 두 장(단축키, 모델 연결), 아래 [저장].
+/// 설정 창 (유리 · 600×842): 위쪽 쪽빛 띠, 그 위에 걸친 유리 카드(단축키, 모델 연결, 새 버전 확인), 아래 [저장].
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
     var openGuide: () -> Void = {}
     var trustedOverride: Bool? = nil                 // 미리보기 그림용
+    var updates: Updates = .shared
     @State private var trustedLive = AXIsProcessTrusted()
     private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
@@ -185,6 +186,7 @@ struct SettingsView: View {
                 VStack(spacing: 18) {
                     hotKeyCard
                     connectCard
+                    UpdateCard(updates: updates)
                 }
                 .padding(.horizontal, 20)
                 Spacer(minLength: 0)

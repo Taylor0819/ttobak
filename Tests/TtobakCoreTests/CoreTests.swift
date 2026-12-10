@@ -294,3 +294,68 @@ final class ModelCatalogTests: XCTestCase {
         XCTAssertEqual(ModelCatalog.openAIRecommended.first?.priceText, "입력 $0.1 · 출력 $0.5 /100만 토큰")
     }
 }
+
+final class UpdateCheckTests: XCTestCase {
+    func testComparesAsVersionsNotStrings() {
+        XCTAssertTrue(UpdateCheck.isNewer("1.10.0", than: "1.9.0"))
+        XCTAssertTrue(UpdateCheck.isNewer("v1.2.0", than: "1.1.0"))
+        XCTAssertTrue(UpdateCheck.isNewer("2.0", than: "1.9.9"))
+        XCTAssertTrue(UpdateCheck.isNewer("1.1.1", than: "1.1"))
+        XCTAssertFalse(UpdateCheck.isNewer("1.1", than: "1.1.0"))
+        XCTAssertFalse(UpdateCheck.isNewer("v1.1.0", than: "1.1.0"))
+        XCTAssertFalse(UpdateCheck.isNewer("1.9.0", than: "1.10.0"))
+    }
+
+    func testUnreadableVersionIsNeverNewer() {
+        for bad in ["", "v", "nightly", "1.2.0-beta", "1..2", "1.-2"] {
+            XCTAssertFalse(UpdateCheck.isNewer(bad, than: "1.0.0"), bad)
+            XCTAssertFalse(UpdateCheck.isNewer("9.0.0", than: bad), bad)
+        }
+    }
+
+    func testOnceADay() {
+        let now = Date(timeIntervalSince1970: 2_000_000_000)
+        XCTAssertTrue(UpdateCheck.isDue(last: nil, now: now))
+        XCTAssertFalse(UpdateCheck.isDue(last: now, now: now))
+        XCTAssertFalse(UpdateCheck.isDue(last: now.addingTimeInterval(-86_399), now: now))
+        XCTAssertTrue(UpdateCheck.isDue(last: now.addingTimeInterval(-86_400), now: now))
+        // 맥의 시계를 뒤로 돌려 마지막 확인이 미래가 되어도 영영 멈추지 않습니다.
+        XCTAssertTrue(UpdateCheck.isDue(last: now.addingTimeInterval(3 * 86_400), now: now))
+    }
+
+    func testHeadlineParticle() {
+        XCTAssertEqual(UpdateCheck.headline("1.2.0"), "새 버전 1.2.0이 있어요")
+        XCTAssertEqual(UpdateCheck.headline("1.1.1"), "새 버전 1.1.1이 있어요")
+        XCTAssertEqual(UpdateCheck.headline("1.2.2"), "새 버전 1.2.2가 있어요")
+        XCTAssertEqual(UpdateCheck.headline("1.2.5"), "새 버전 1.2.5가 있어요")
+    }
+
+    func testAsksGitHubWithoutAnythingAboutTheUser() async throws {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.protocolClasses = [MockURLProtocol.self]
+        MockURLProtocol.seen = []
+        MockURLProtocol.raw = nil
+        MockURLProtocol.handler = { _ in (200, ["tag_name": "v1.2.0"]) }
+        let version = try await UpdateCheck.latestVersion(session: URLSession(configuration: cfg))
+        XCTAssertEqual(version, "1.2.0")
+        let (request, body) = MockURLProtocol.seen[0]
+        XCTAssertEqual(request.url?.absoluteString, "https://api.github.com/repos/Taylor0819/ttobak/releases/latest")
+        XCTAssertEqual(request.httpMethod, "GET")
+        XCTAssertTrue(body.isEmpty)
+        XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertEqual(request.value(forHTTPHeaderField: "User-Agent"), "Ttobak")
+    }
+
+    func testBadReplyIsAnError() async {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.protocolClasses = [MockURLProtocol.self]
+        MockURLProtocol.raw = nil
+        for reply in [(404, ["message": "Not Found"]), (403, ["message": "rate limit"]), (200, ["tag_name": "nightly"]), (200, [:])] {
+            MockURLProtocol.handler = { _ in (reply.0, reply.1) }
+            do {
+                _ = try await UpdateCheck.latestVersion(session: URLSession(configuration: cfg))
+                XCTFail("\(reply)")
+            } catch {}
+        }
+    }
+}

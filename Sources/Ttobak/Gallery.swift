@@ -78,8 +78,8 @@ enum Gallery {
         func ob(_ x: SettingsModel, trusted: Bool, tried: Set<String> = [], frame: DemoFrame = DemoScript.still) -> AnyView {
             AnyView(OnboardingView(model: x, finish: { _ in }, demoFrame: frame, trustedOverride: trusted, triedOverride: tried))
         }
-        func st(_ x: SettingsModel, ready: Bool = true) -> AnyView {
-            AnyView(SettingsView(model: x, trustedOverride: ready))
+        func st(_ x: SettingsModel, ready: Bool = true, update: String? = nil, manual: Updates.Manual = .idle) -> AnyView {
+            AnyView(SettingsView(model: x, trustedOverride: ready, updates: Updates(preview: update, manual: manual)))
         }
         let recording = m(.openrouter, key: "sk-or-v1-previewpreviewpreview", step: 0, check: .ok)
         recording.models[.openrouter] = "google/gemma-4-31b-it:free"
@@ -102,6 +102,8 @@ enum Gallery {
             ("settings-openai", st(m(.openai, key: key, step: 0, check: .ok)), Theme.settingsSize, "\(Brand.name) 설정"),
             ("onboarding-3-anthropic", ob(m(.anthropic, key: "", step: 2), trusted: true), win, "\(Brand.name) 시작하기"),
             ("settings-google", st(m(.google, key: key, step: 0)), Theme.settingsSize, "\(Brand.name) 설정"),
+            ("settings-update", st(m(.openai, key: key, step: 0, check: .ok), update: "1.2.0"), Theme.settingsSize, "\(Brand.name) 설정"),
+            ("settings-latest", st(m(.openai, key: key, step: 0, check: .ok), manual: .latest), Theme.settingsSize, "\(Brand.name) 설정"),
             ("settings-openrouter-recording", st(recording), Theme.settingsSize, "\(Brand.name) 설정"),
             ("settings-notready", st(m(.openrouter, key: "", step: 0), ready: false), Theme.settingsSize, "\(Brand.name) 설정"),
             ("picker-openai", AnyView(ModelPickerList(provider: .openai, selection: .constant("")) {}.background(Surface.page)), CGSize(width: 420, height: 470), ""),

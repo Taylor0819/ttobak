@@ -60,7 +60,7 @@ enum EditSelfTest {
         let st = SettingsModel(preview: .openai, key: "")
         let screens: [(String, AnyView, CGSize)] = [
             ("onboarding-3", AnyView(OnboardingView(model: ob, finish: { _ in }, demoFrame: DemoScript.still, trustedOverride: true)), Theme.onboardingSize),
-            ("settings", AnyView(SettingsView(model: st, trustedOverride: true)), Theme.settingsSize),
+            ("settings", AnyView(SettingsView(model: st, trustedOverride: true, updates: Updates(preview: nil))), Theme.settingsSize),
             ("picker", AnyView(ModelPickerList(provider: .openrouter, selection: .constant(""), close: {}).background(Surface.page)), CGSize(width: 420, height: 470)),
         ]
         var lines: [String] = ["main menu: \(withMenu ? "on" : "off")"]
